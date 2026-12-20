@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 몸</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<style>
+/* 몸 탭 전용 — 간헐적 단식 타이머와 체중 기록 */
+.bd-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.bd-bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.bd-bar .seg::-webkit-scrollbar { display: none; }
+.bd-bar .seg button { padding: 7px 14px; white-space: nowrap; }
+
+/* 타이머 */
+.fast { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: center; margin: 8px 0 10px; }
+@media (max-width: 640px) { .fast { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
+.ring { position: relative; width: 260px; height: 260px; }
+.ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.ring .trk { fill: none; stroke: var(--line); stroke-width: 14; }
+.ring .val { fill: none; stroke: var(--clay); stroke-width: 14; stroke-linecap: round; transition: stroke-dashoffset .6s; }
+.ring.over .val { stroke: var(--gold); }
+.ring .tick { stroke: var(--bg); stroke-width: 3; }
+.ring .mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.ring .lab { font-size: 13px; color: var(--muted); }
+.ring .time { font-family: var(--serif); font-size: 40px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.ring .pct { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.fast-side .stage { font-family: var(--serif); font-size: 22px; margin: 0 0 4px; }
+.fast-side .stage-d { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+.fast-times { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 16px; max-width: 360px; }
+@media (max-width: 640px) { .fast-times { margin-left: auto; margin-right: auto; } }
+.fast-times div { background: var(--surface); border-radius: 12px; padding: 10px 12px; }
+.fast-times .k { font-size: 12px; color: var(--muted); }
+.fast-times .v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.fast-act { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+@media (max-width: 640px) { .fast-act { justify-content: center; } }
+.fast-act input { width: auto; }
+.stages { display: flex; gap: 0; margin: 18px 0 0; border-radius: 999px; overflow: hidden; height: 6px; background: var(--line); }
+.stages i { display: block; height: 100%; }
+.stage-list { display: flex; justify-content: space-between; font-size: 11px; color: var(--faint); margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+/* 차트 공통 */
+.chart { position: relative; margin: 6px 0 8px; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.chart .ax { font-size: 11px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .goal { stroke: var(--clay); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .goal-t { font-size: 11px; fill: var(--clay); }
+.chart .bar { fill: var(--ink); opacity: .78; }
+.chart .bar.hit { fill: var(--clay); opacity: 1; }
+.chart .line { fill: none; stroke: var(--clay); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .pt { fill: var(--clay); stroke: var(--bg); stroke-width: 2; }
+.chart .cross { stroke: var(--faint); stroke-width: 1; }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12px; padding: 5px 10px; border-radius: 8px;
+  white-space: nowrap; transform: translate(-50%, -120%); opacity: 0; transition: opacity .12s; font-variant-numeric: tabular-nums; z-index: 2; }
+.tip.on { opacity: 1; }
+.empty-c { padding: 28px 0; text-align: center; color: var(--muted); font-size: 14px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+
+.bd-hist .gtitle { font-variant-numeric: tabular-nums; }
+.bd-hist .hrs { flex: none; font-variant-numeric: tabular-nums; font-weight: 600; }
+.bd-hist .hrs.miss { color: var(--muted); font-weight: 400; }
+.bd-open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+.bd-open:hover .gtitle { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+.bd-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; border: 1.5px solid var(--clay); }
+.bd-dot.hit { background: var(--clay); }
+form.add input[type="number"] { width: 110px; }
+form.add input[type="date"] { flex: 0 1 160px; color: var(--ink); }
+.bd-lab { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; }
+.howto { background: var(--surface); border-radius: 14px; padding: 4px 18px; margin: 10px 0 0; font-size: 14px; }
+.howto summary { cursor: pointer; padding: 12px 0; font-weight: 500; }
+.howto ol { margin: 0 0 14px; padding-left: 20px; }
+.howto li { margin: 4px 0; }
+.howto code { background: var(--bg); padding: 1px 6px; border-radius: 6px; font-size: 12.5px; word-break: break-all; }
+.howto textarea { width: 100%; margin: 6px 0 10px; font-size: 13px; }
+.bd-note { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+</style>
+</head>
+<body data-page="body">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 몸: 이 탭의 화면은 이 파일에서만 관리해요. 데이터는 lifegame.body.v1 -->
+  <section class="panel" id="tab-body">
+    <div class="stats" id="bdStats"></div>
+
+    <h2>간헐적 단식</h2>
+    <p class="sub">마지막으로 먹은 뒤 '단식 시작'을 누르고, 첫 끼를 먹을 때 '끝내기'를 눌러요. 목표 시간을 채운 날이 이어지면 연속 기록과 트로피가 쌓여요.</p>
+    <div class="bd-bar">
+      <div class="seg" role="group" aria-label="단식 목표" id="planSeg"></div>
+    </div>
+    <div class="fast">
+      <div class="ring" id="ring">
+        <svg viewBox="0 0 260 260" aria-hidden="true">
+          <circle class="trk" cx="130" cy="130" r="110"></circle>
+          <circle class="val" id="ringVal" cx="130" cy="130" r="110"></circle>
+          <g id="ringTicks"></g>
+        </svg>
+        <div class="mid">
+          <span class="lab" id="ringLab">단식 전</span>
+          <span class="time" id="ringTime">0:00:00</span>
+          <span class="pct" id="ringPct"></span>
+        </div>
+      </div>
+      <div class="fast-side">
+        <p class="stage" id="stageName">먹는 시간</p>
+        <p class="stage-d" id="stageDesc"></p>
+        <div class="fast-times">
+          <div><div class="k">시작</div><div class="v" id="ftStart">–</div></div>
+          <div><div class="k">목표 달성</div><div class="v" id="ftGoal">–</div></div>
+        </div>
+        <div class="fast-act" id="fastAct"></div>
+        <div class="stages" id="stageBar"></div>
+        <div class="stage-list" id="stageTicks"></div>
+      </div>
+    </div>
+    <p class="bd-note">단계 이름은 단식 앱들이 흔히 쓰는 대략적인 기준이에요. 몸 상태는 사람마다 달라요. 지병이 있거나 약을 먹고 있으면 길게 굶기 전에 의사와 상의하세요.</p>
+
+    <h2>최근 단식</h2>
+    <p class="sub" id="histSub">막대 하나가 단식 한 번이에요. 점선이 지금 목표예요.</p>
+    <div class="chart" id="fastChart"></div>
+    <ul class="goal-list bd-hist" id="fastList"></ul>
+    <button class="btn ghost small" type="button" id="addPast" style="margin-top:14px">지난 단식 직접 적기</button>
+
+    <h2>체중</h2>
+    <p class="sub">아침에 재서 적으면 흐름이 잘 보여요. 같은 날 다시 적으면 덮어써요.</p>
+    <div class="bd-bar">
+      <div class="seg" role="group" aria-label="기간" id="rangeSeg">
+        <button data-r="30">30일</button><button data-r="90">90일</button><button data-r="365">1년</button><button data-r="0">전체</button>
+      </div>
+    </div>
+    <div class="chart" id="wChart"></div>
+    <form class="add" id="wForm">
+      <label class="bd-lab">날짜<input type="date" id="wDate" required aria-label="날짜"></label>
+      <label class="bd-lab">체중<input type="number" id="wKg" min="20" max="300" step="0.1" inputmode="decimal" required aria-label="체중 (kg)" placeholder="kg"></label>
+      <button class="btn" type="submit">적기</button>
+      <label class="bd-lab" style="margin-left:auto">목표<input type="number" id="wTarget" min="20" max="300" step="0.1" inputmode="decimal" aria-label="목표 체중 (kg)" placeholder="kg"></label>
+    </form>
+    <ul class="goal-list" id="wList"></ul>
+
+    <details class="howto" id="healthHow">
+      <summary>건강 앱·오므론 체중계 기록 가져오기</summary>
+      <p class="sub" style="margin:0 0 8px">웹 페이지는 건강 앱을 직접 읽을 수 없어서, 만다라트 리마인더처럼 단축어로 넘겨받아요. 데이터는 이 브라우저에만 저장돼요.</p>
+      <ol>
+        <li>단축어 앱에서 새 단축어 'LifeGame 체중'을 만들어요.</li>
+        <li><b>건강 샘플 찾기</b>: 유형 '체중', 시작일 '지난 90일', 단위 kg.</li>
+        <li><b>반복</b>(각 항목) 안에 <b>텍스트</b>: <code>[시작일 yyyy-MM-dd 형식]|[값]</code></li>
+        <li>반복 뒤에 <b>텍스트 결합</b>(새로운 줄) → <b>URL 인코딩</b></li>
+        <li><b>URL 열기</b>: <code id="healthUrl"></code> 뒤에 인코딩한 텍스트를 붙여요.</li>
+      </ol>
+      <p class="sub" style="margin:0 0 8px"><b>오므론 체중계(OMRON connect)</b>: 앱 설정에서 Apple 헬스케어 연동을 켜 두면 체중이 건강 앱에 쌓이니 위 단축어로 같이 들어와요. 연동 없이 쓰려면 OMRON connect에서 측정 데이터를 CSV로 내보낸 뒤 그 파일을 아래에서 고르세요. 날짜·체중 열을 알아서 찾고, 하루에 여러 번 쟀으면 그날 가장 이른 기록(아침 체중)을 써요.</p>
+      <div class="fast-act" style="margin:0 0 12px">
+        <button class="btn ghost small" type="button" id="csvBtn">CSV 파일 고르기 (오므론 등)</button>
+        <input type="file" id="csvFile" accept=".csv,.txt,text/csv,text/plain" hidden>
+      </div>
+      <p class="sub" style="margin:0 0 4px">CSV 내용을 그대로 붙여 넣거나, 한 줄에 하나씩 <code>날짜,kg</code>로 적어도 돼요. (예: 2026-12-20,68.4)</p>
+      <textarea id="pasteW" rows="3" placeholder="2026-12-19,68.6&#10;2026-12-20,68.4"></textarea>
+      <button class="btn ghost small" type="button" id="pasteBtn" style="margin-bottom:14px">붙여 넣은 기록 가져오기</button>
+    </details>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+
+<dialog id="fastDlg">
+  <form method="dialog">
+    <h3 id="fdTitle">단식 기록</h3>
+    <div class="igrid">
+      <label style="grid-column:1/-1">시작<input type="datetime-local" id="fdStart" required></label>
+      <label style="grid-column:1/-1">끝<input type="datetime-local" id="fdEnd" required></label>
+      <label style="grid-column:1/-1">목표 시간<select id="fdGoal"></select></label>
+    </div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="fdDelete">삭제</button>
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script>
+(() => {
+'use strict';
+const KEY = 'lifegame.body.v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const today = () => keyOf(new Date());
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const diffD = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const hm = (d) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+const dayLabel = (d) => { const k = keyOf(d), t = today(); return k === t ? '오늘' : k === addDays(t, -1) ? '어제' : k === addDays(t, 1) ? '내일' : `${d.getMonth() + 1}/${d.getDate()}`; };
+const when = (iso) => { const d = new Date(iso); return `${dayLabel(d)} ${hm(d)}`; };
+const dur = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)); return `${Math.floor(s / 3600)}:${pad(Math.floor(s / 60) % 60)}:${pad(s % 60)}`; };
+const hrs = (ms) => ms / 36e5;
+const localInput = (d) => `${keyOf(d)}T${hm(d)}`;
+const fmtKg = (v) => (Math.round(v * 10) / 10).toFixed(1);
+
+// 단식 목표 (단식:먹는 시간)
+const PLANS = [[13, '13:11'], [14, '14:10'], [16, '16:8'], [18, '18:6'], [20, '20:4'], [24, '24시간'], [36, '36시간']];
+// 흔히 쓰는 단계 구분 (시간)
+const STAGES = [
+  [0, '소화 중', '마지막 식사를 소화하고 있어요. 혈당이 올라갔다가 서서히 내려와요.', 'var(--line)'],
+  [4, '혈당 안정', '식후 혈당이 가라앉고 인슐린도 낮아지기 시작해요.', '#E9C9BB'],
+  [8, '저장 에너지 사용', '간에 저장된 당(글리코겐)을 꺼내 쓰기 시작해요.', '#E3A88F'],
+  [12, '지방 연소', '글리코겐이 줄면서 지방을 에너지로 쓰는 비율이 늘어요.', '#D97757'],
+  [18, '케톤 상승', '지방에서 만든 케톤이 늘어나는 구간이에요.', '#B85F43'],
+  [24, '긴 단식', '하루를 넘긴 단식이에요. 물과 전해질을 챙기세요.', '#8E4632'],
+];
+const stageOf = (h) => STAGES.filter((s) => h >= s[0]).pop();
+
+/* ── 저장 ── */
+function load() {
+  let s;
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+  if (!PLANS.some((p) => p[0] === s.goalH)) s.goalH = 16;
+  s.fasts = Array.isArray(s.fasts) ? s.fasts.filter((f) => f && f.start && f.end && !isNaN(new Date(f.start)) && !isNaN(new Date(f.end))) : [];
+  s.fasts.forEach((f) => { f.id ||= uid(); if (!(f.goalH > 0)) f.goalH = s.goalH; });
+  if (s.active && isNaN(new Date(s.active.start))) s.active = null;
+  if (!s.weights || typeof s.weights !== 'object') s.weights = {};
+  for (const k of Object.keys(s.weights)) if (!isDate(k) || !(s.weights[k] > 0)) delete s.weights[k];
+  if (!(s.targetKg > 0)) s.targetKg = null;
+  if (![30, 90, 365, 0].includes(s.range)) s.range = 90;
+  return s;
+}
+let state = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} document.dispatchEvent(new Event('lifegame:changed')); };
+
+/* ── 계산 ── */
+const fastHours = (f) => hrs(new Date(f.end) - new Date(f.start));
+const hit = (f) => fastHours(f) >= f.goalH - 1 / 60;
+// 목표를 채운 단식이 끝난 날들로 연속 기록 계산
+function streaks() {
+  const days = [...new Set(state.fasts.filter(hit).map((f) => keyOf(new Date(f.end))))].sort();
+  let best = 0, run = 0, prev = null;
+  for (const d of days) { run = prev && diffD(prev, d) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = d; }
+  const t = today();
+  const cur = prev && diffD(prev, t) <= 1 ? run : 0;
+  return { cur, best, days: days.length };
+}
+
+/* ── 위 요약 ── */
+function renderStats() {
+  const st = streaks();
+  const w = Object.keys(state.weights).sort();
+  const last = w.length ? state.weights[w[w.length - 1]] : null;
+  const ago = w.length ? w.filter((k) => k <= addDays(today(), -30)).pop() : null;
+  const delta = last != null && ago ? last - state.weights[ago] : null;
+  const longest = state.fasts.reduce((m, f) => Math.max(m, fastHours(f)), 0);
+  $('bdStats').innerHTML = `
+    <div class="stat"><div class="k">단식 연속</div><div class="v">${st.cur}일</div><div class="s">최고 ${st.best}일</div></div>
+    <div class="stat"><div class="k">단식 횟수</div><div class="v">${state.fasts.length}번</div><div class="s">목표 달성 ${state.fasts.filter(hit).length}번</div></div>
+    <div class="stat"><div class="k">가장 긴 단식</div><div class="v">${longest ? `${Math.floor(longest)}시간 ${pad(Math.round((longest % 1) * 60))}분` : '–'}</div><div class="s">${longest >= 24 ? '하루를 넘겼어요' : '지금까지 기록 중'}</div></div>
+    <div class="stat"><div class="k">체중</div><div class="v">${last != null ? `${fmtKg(last)}kg` : '–'}</div><div class="s">${delta != null ? `30일 전보다 ${delta > 0 ? '+' : ''}${fmtKg(delta)}kg` : state.targetKg ? `목표 ${fmtKg(state.targetKg)}kg` : '체중을 적어 보세요'}</div></div>`;
+}
+
+/* ── 타이머 ── */
+const R = 110, C = 2 * Math.PI * R;
+$('ringVal').setAttribute('stroke-dasharray', C);
+function renderPlans() {
+  $('planSeg').innerHTML = PLANS.map(([h, n]) => `<button data-h="${h}" aria-pressed="${state.goalH === h}">${n}</button>`).join('');
+  $('fdGoal').innerHTML = PLANS.map(([h, n]) => `<option value="${h}">${n}</option>`).join('');
+}
+$('planSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-h]'); if (!b) return;
+  state.goalH = +b.dataset.h;
+  if (state.active) state.active.goalH = state.goalH;
+  save(); renderPlans(); renderStageBar(); tick();
+});
+function renderStageBar() {
+  const g = state.active ? state.active.goalH : state.goalH;
+  const max = Math.max(g, 24);
+  $('stageBar').innerHTML = STAGES.map((s, i) => {
+    const end = i + 1 < STAGES.length ? STAGES[i + 1][0] : max;
+    const w = Math.max(0, Math.min(end, max) - s[0]) / max * 100;
+    return w ? `<i style="width:${w}%;background:${s[3]}" title="${s[1]}"></i>` : '';
+  }).join('');
+  $('stageTicks').innerHTML = STAGES.filter((s) => s[0] < max).map((s) => `<span>${s[0]}h</span>`).join('') + `<span>${max}h</span>`;
+  // 링 위 목표 눈금 (4시간마다)
+  let t = '';
+  for (let h = 4; h < g; h += 4) {
+    const a = h / g * 2 * Math.PI;
+    const x1 = 130 + (R - 9) * Math.cos(a), y1 = 130 + (R - 9) * Math.sin(a), x2 = 130 + (R + 9) * Math.cos(a), y2 = 130 + (R + 9) * Math.sin(a);
+    t += `<line class="tick" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }
+  $('ringTicks').innerHTML = t;
+}
+let shownActive = undefined;
+function tick() {
+  const a = state.active;
+  if (!!a !== shownActive) { renderActions(); shownActive = !!a; }
+  if (!a) {
+    const last = state.fasts.slice().sort((x, y) => y.end.localeCompare(x.end))[0];
+    $('ringLab').textContent = last ? '먹는 시간' : '단식 전';
+    $('ringTime').textContent = last ? dur(Date.now() - new Date(last.end)) : '0:00:00';
+    $('ringPct').textContent = last ? `지난 단식 ${Math.floor(fastHours(last))}시간 ${pad(Math.round((fastHours(last) % 1) * 60))}분` : `목표 ${state.goalH}시간`;
+    $('ringVal').setAttribute('stroke-dashoffset', C);
+    $('ring').classList.remove('over');
+    $('stageName').textContent = '먹는 시간';
+    $('stageDesc').textContent = last ? `마지막 단식은 ${when(last.end)}에 끝났어요.` : '마지막으로 먹은 뒤 단식을 시작해 보세요.';
+    $('ftStart').textContent = '–';
+    $('ftGoal').textContent = '–';
+    return;
+  }
+  const ms = Date.now() - new Date(a.start), h = hrs(ms), g = a.goalH;
+  const p = Math.min(1, h / g);
+  $('ringLab').textContent = h >= g ? '목표 달성! 계속 중' : '단식 중';
+  $('ringTime').textContent = dur(ms);
+  $('ringPct').textContent = h >= g ? `+${dur(ms - g * 36e5)} 초과` : `${Math.floor(p * 100)}% · ${dur(g * 36e5 - ms)} 남음`;
+  $('ringVal').setAttribute('stroke-dashoffset', C * (1 - p));
+  $('ring').classList.toggle('over', h >= g);
+  const s = stageOf(h);
+  $('stageName').textContent = s[1];
+  $('stageDesc').textContent = s[2];
+  $('ftStart').textContent = when(a.start);
+  $('ftGoal').textContent = when(new Date(new Date(a.start).getTime() + g * 36e5).toISOString());
+}
+function renderActions() {
+  const a = state.active;
+  $('fastAct').innerHTML = a
+    ? `<button class="btn" type="button" id="endBtn">단식 끝내기</button>
+       <label class="bd-lab">시작 시각<input type="datetime-local" id="startEdit" value="${localInput(new Date(a.start))}"></label>
+       <button class="btn ghost small" type="button" id="cancelBtn">취소</button>`
+    : `<button class="btn" type="button" id="startBtn">단식 시작</button>
+       <label class="bd-lab">언제부터<input type="datetime-local" id="startAt" value="${localInput(new Date())}"></label>`;
+  if (a) {
+    $('endBtn').onclick = endFast;
+    $('cancelBtn').onclick = () => { if (!confirm('이번 단식을 기록하지 않고 지울까요?')) return; state.active = null; save(); renderAll(); };
+    $('startEdit').onchange = (e) => {
+      const d = new Date(e.target.value); if (isNaN(d) || d > new Date()) return;
+      state.active.start = d.toISOString(); save(); tick();
+    };
+  } else {
+    $('startBtn').onclick = () => {
+      let d = new Date($('startAt').value);
+      if (isNaN(d) || d > new Date()) d = new Date();
+      state.active = { start: d.toISOString(), goalH: state.goalH };
+      save(); renderAll();
+    };
+  }
+}
+function endFast() {
+  const a = state.active; if (!a) return;
+  const end = new Date(), h = hrs(end - new Date(a.start));
+  if (h < 1 / 60) { state.active = null; save(); renderAll(); return; }
+  if (h < a.goalH && !confirm(`목표 ${a.goalH}시간까지 ${dur(a.goalH * 36e5 - (end - new Date(a.start)))} 남았어요. 지금 끝낼까요?`)) return;
+  state.fasts.push({ id: uid(), start: a.start, end: end.toISOString(), goalH: a.goalH });
+  state.active = null; save(); renderAll();
+}
+
+/* ── 툴팁 ── */
+function bindTip(box, items) {
+  let tip = box.querySelector('.tip');
+  if (!tip) { tip = document.createElement('div'); tip.className = 'tip'; box.appendChild(tip); }
+  const svg = box.querySelector('svg');
+  const move = (e) => {
+    const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal;
+    const x = (e.clientX - r.left) / r.width * vb.width;
+    let best = null, bd = Infinity;
+    items.forEach((it) => { const d = Math.abs(it.x - x); if (d < bd) { bd = d; best = it; } });
+    if (!best || bd > Math.max(24, vb.width / items.length)) { tip.classList.remove('on'); items.onHover?.(null); return; }
+    tip.textContent = best.label;
+    tip.style.left = `${best.x / vb.width * r.width}px`;
+    tip.style.top = `${best.y / vb.height * r.height}px`;
+    tip.classList.add('on');
+    items.onHover?.(best);
+  };
+  svg.onpointermove = move; svg.onpointerdown = move;
+  svg.onpointerleave = () => { tip.classList.remove('on'); items.onHover?.(null); };
+}
+
+/* ── 최근 단식 차트·목록 ── */
+function renderFasts() {
+  const list = state.fasts.slice().sort((a, b) => b.end.localeCompare(a.end));
+  const recent = list.slice(0, 21).reverse();
+  const box = $('fastChart');
+  if (!recent.length) { box.innerHTML = '<div class="empty-c">아직 끝낸 단식이 없어요.</div>'; }
+  else {
+    const W = 640, H = 200, L = 30, B = 22, T = 10;
+    const maxH = Math.max(24, state.goalH, ...recent.map(fastHours)) ;
+    const top = Math.ceil(maxH / 6) * 6;
+    const y = (h) => T + (H - T - B) * (1 - h / top);
+    const bw = Math.min(22, (W - L) / recent.length - 6);
+    const step = (W - L) / recent.length;
+    let g = '';
+    for (let h = 0; h <= top; h += top > 30 ? 12 : 6) g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(h)}" y2="${y(h)}"/><text class="ax" x="${L - 6}" y="${y(h) + 4}" text-anchor="end">${h}</text>`;
+    const items = [];
+    recent.forEach((f, i) => {
+      const cx = L + step * (i + 0.5), h = fastHours(f), yy = y(h);
+      g += `<path class="bar${hit(f) ? ' hit' : ''}" d="M${cx - bw / 2},${y(0)} V${yy + 4} Q${cx - bw / 2},${yy} ${cx - bw / 2 + 4},${yy} H${cx + bw / 2 - 4} Q${cx + bw / 2},${yy} ${cx + bw / 2},${yy + 4} V${y(0)} Z"/>`;
+      if (i === 0 || i === recent.length - 1 || i % Math.ceil(recent.length / 6) === 0) {
+        const d = new Date(f.end);
+        g += `<text class="ax" x="${cx}" y="${H - 6}" text-anchor="middle">${d.getMonth() + 1}/${d.getDate()}</text>`;
+      }
+      items.push({ x: cx, y: yy, label: `${when(f.end)} 끝 · ${Math.floor(h)}시간 ${pad(Math.round((h % 1) * 60))}분${hit(f) ? ' ✓' : ''}` });
+    });
+    g += `<line class="goal" x1="${L}" x2="${W}" y1="${y(state.goalH)}" y2="${y(state.goalH)}"/><text class="goal-t" x="${W}" y="${y(state.goalH) - 5}" text-anchor="end">목표 ${state.goalH}h</text>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="최근 단식 ${recent.length}번의 시간">${g}</svg>`;
+    bindTip(box, items);
+  }
+  $('fastList').innerHTML = list.slice(0, 10).map((f) => {
+    const h = fastHours(f), s = new Date(f.start), e = new Date(f.end);
+    return `<li class="goal"><span class="bd-dot${hit(f) ? ' hit' : ''}" title="${hit(f) ? '목표 달성' : '목표 미달'}"></span>
+      <button class="bd-open" type="button" data-f="${f.id}"><div class="gtitle">${dayLabel(s)} ${hm(s)} → ${dayLabel(e)} ${hm(e)}</div>
+      <div class="gmeta">목표 ${f.goalH}시간 · ${stageOf(h)[1]}까지</div></button>
+      <span class="hrs${hit(f) ? '' : ' miss'}">${Math.floor(h)}h ${pad(Math.round((h % 1) * 60))}m</span></li>`;
+  }).join('') || '';
+  $('histSub').textContent = list.length > 10 ? `막대 하나가 단식 한 번이에요. 주황 막대는 목표를 채운 단식, 점선은 지금 목표예요. 목록에는 최근 10번만 보여요.` : '막대 하나가 단식 한 번이에요. 주황 막대는 목표를 채운 단식, 점선은 지금 목표예요.';
+}
+let editing = null;
+$('fastList').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) openFast(b.dataset.f); });
+function openFast(id) {
+  editing = id ? state.fasts.find((f) => f.id === id) : null;
+  const now = new Date(), f = editing || { start: new Date(now - 16 * 36e5).toISOString(), end: now.toISOString(), goalH: state.goalH };
+  $('fdTitle').textContent = editing ? '단식 기록' : '지난 단식 적기';
+  $('fdStart').value = localInput(new Date(f.start));
+  $('fdEnd').value = localInput(new Date(f.end));
+  $('fdGoal').value = f.goalH;
+  $('fdDelete').hidden = !editing;
+  $('fastDlg').showModal();
+}
+$('addPast').addEventListener('click', () => openFast(null));
+$('fastDlg').addEventListener('close', () => {
+  if ($('fastDlg').returnValue !== 'ok') { editing = null; return; }
+  const s = new Date($('fdStart').value), e = new Date($('fdEnd').value);
+  if (isNaN(s) || isNaN(e) || e <= s) { alert('끝이 시작보다 뒤여야 해요.'); editing = null; return; }
+  const f = editing || { id: uid() };
+  f.start = s.toISOString(); f.end = e.toISOString(); f.goalH = +$('fdGoal').value;
+  if (!editing) state.fasts.push(f);
+  editing = null; save(); renderAll();
+});
+$('fdDelete').addEventListener('click', () => {
+  if (!editing || !confirm('이 단식 기록을 지울까요?')) return;
+  state.fasts = state.fasts.filter((f) => f !== editing);
+  editing = null; save(); $('fastDlg').close('cancel'); renderAll();
+});
+
+/* ── 체중 ── */
+function renderWeight() {
+  document.querySelectorAll('#rangeSeg button').forEach((b) => b.setAttribute('aria-pressed', +b.dataset.r === state.range));
+  $('wTarget').value = state.targetKg ?? '';
+  const t = today();
+  let keys = Object.keys(state.weights).sort();
+  const shown = state.range ? keys.filter((k) => k >= addDays(t, -state.range)) : keys;
+  const box = $('wChart');
+  if (shown.length < 2) {
+    box.innerHTML = `<div class="empty-c">${keys.length ? '이 기간에 기록이 2개 이상 있으면 그래프가 그려져요.' : '아직 체중 기록이 없어요.'}</div>`;
+  } else {
+    const W = 640, H = 220, L = 40, B = 22, T = 12, Rr = 8;
+    const vals = shown.map((k) => state.weights[k]);
+    let lo = Math.min(...vals), hi = Math.max(...vals);
+    if (state.targetKg) { lo = Math.min(lo, state.targetKg); hi = Math.max(hi, state.targetKg); }
+    const padV = Math.max(0.5, (hi - lo) * 0.15); lo = Math.floor(lo - padV); hi = Math.ceil(hi + padV);
+    const from = shown[0], span = Math.max(1, diffD(from, shown[shown.length - 1]));
+    const x = (k) => L + (W - L - Rr) * diffD(from, k) / span;
+    const y = (v) => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+    const stepV = (hi - lo) > 12 ? 5 : (hi - lo) > 5 ? 2 : 1;
+    let g = '';
+    for (let v = Math.ceil(lo / stepV) * stepV; v <= hi; v += stepV) g += `<line class="grid" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+    [shown[0], shown[Math.floor(shown.length / 2)], shown[shown.length - 1]].forEach((k, i) => {
+      const d = parse(k);
+      g += `<text class="ax" x="${x(k)}" y="${H - 6}" text-anchor="${['start', 'middle', 'end'][i]}">${d.getFullYear() !== new Date().getFullYear() ? `${String(d.getFullYear()).slice(2)}.` : ''}${d.getMonth() + 1}/${d.getDate()}</text>`;
+    });
+    if (state.targetKg) g += `<line class="goal" x1="${L}" x2="${W}" y1="${y(state.targetKg)}" y2="${y(state.targetKg)}"/><text class="goal-t" x="${W}" y="${y(state.targetKg) - 5}" text-anchor="end">목표 ${fmtKg(state.targetKg)}kg</text>`;
+    g += `<path class="line" d="${shown.map((k, i) => `${i ? 'L' : 'M'}${x(k).toFixed(1)},${y(state.weights[k]).toFixed(1)}`).join(' ')}"/>`;
+    g += `<line class="cross" id="wCross" y1="${T}" y2="${H - B}" x1="0" x2="0" visibility="hidden"/><circle class="pt" id="wPt" r="5" cx="0" cy="0" visibility="hidden"/>`;
+    const last = shown[shown.length - 1];
+    g += `<circle class="pt" r="4.5" cx="${x(last)}" cy="${y(state.weights[last])}"/>`;
+    box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="체중 변화 그래프, ${shown.length}개 기록">${g}</svg>`;
+    const items = shown.map((k) => ({ x: x(k), y: y(state.weights[k]), label: `${parse(k).getMonth() + 1}월 ${parse(k).getDate()}일 · ${fmtKg(state.weights[k])}kg` }));
+    items.onHover = (it) => {
+      const c = $('wCross'), p = $('wPt'); if (!c) return;
+      c.setAttribute('visibility', it ? 'visible' : 'hidden'); p.setAttribute('visibility', it ? 'visible' : 'hidden');
+      if (!it) return;
+      c.setAttribute('x1', it.x); c.setAttribute('x2', it.x); p.setAttribute('cx', it.x); p.setAttribute('cy', it.y);
+    };
+    bindTip(box, items);
+  }
+  keys = keys.reverse().slice(0, 7);
+  $('wList').innerHTML = keys.map((k, i) => {
+    const v = state.weights[k], prevK = Object.keys(state.weights).sort().filter((x) => x < k).pop();
+    const d = prevK ? v - state.weights[prevK] : null;
+    return `<li class="goal"><div style="flex:1"><div class="gtitle">${fmtKg(v)}kg</div><div class="gmeta">${parse(k).getMonth() + 1}월 ${parse(k).getDate()}일${d != null ? ` · ${d > 0 ? '+' : ''}${fmtKg(d)}kg` : ''}</div></div>
+      <button class="btn ghost small" type="button" data-wdel="${k}">지우기</button></li>`;
+  }).join('');
+}
+$('rangeSeg').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (!b) return; state.range = +b.dataset.r; save(); renderWeight(); });
+$('wDate').value = today();
+$('wForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const v = parseFloat($('wKg').value), k = $('wDate').value;
+  if (!(v > 0) || !isDate(k)) return;
+  state.weights[k] = Math.round(v * 10) / 10; save();
+  $('wKg').value = ''; renderAll();
+});
+$('wTarget').addEventListener('change', () => { const v = parseFloat($('wTarget').value); state.targetKg = v > 0 ? Math.round(v * 10) / 10 : null; save(); renderAll(); });
+$('wList').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-wdel]'); if (!b) return;
+  delete state.weights[b.dataset.wdel]; save(); renderAll();
+});
+
+/* ── 건강 앱 · 오므론 CSV · 붙여넣기 가져오기 ── */
+// 날짜 글자를 yyyy-MM-dd와 정렬용 시각으로 바꿈 (2026-12-20, 2026/12/20 07:31, 2026年12月20日, 12/20/2026)
+function readDate(raw) {
+  const s = String(raw || '').trim();
+  let m = s.match(/(\d{4})\s*[-./年]\s*(\d{1,2})\s*[-./月]\s*(\d{1,2})/);
+  let y, mo, d;
+  if (m) [, y, mo, d] = m;
+  else if ((m = s.match(/(\d{1,2})[-./](\d{1,2})[-./](\d{4})/))) { [, mo, d, y] = m; if (+mo > 12) [mo, d] = [d, mo]; }
+  else return null;
+  if (+mo < 1 || +mo > 12 || +d < 1 || +d > 31) return null;
+  const t = s.slice(s.indexOf(m[0]) + m[0].length).match(/(\d{1,2}):(\d{2})/);
+  return { key: `${y}-${pad(mo)}-${pad(d)}`, min: t ? +t[1] * 60 + +t[2] : 0 };
+}
+// CSV 한 줄 나누기 (따옴표 안의 쉼표는 그대로)
+function cells(line, sep) {
+  const out = []; let cur = '', q = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { if (q && line[i + 1] === '"') { cur += '"'; i++; } else q = !q; }
+    else if (ch === sep && !q) { out.push(cur); cur = ''; }
+    else cur += ch;
+  }
+  out.push(cur);
+  return out.map((x) => x.trim());
+}
+const DATE_COL = /測定日|日付|日時|計測日|날짜|일시|측정일|date|time/i;
+const KG_COL = /体重|체중|weight/i;
+const NOT_KG = /目標|目標体重|goal|target|bmi|率|%|fat/i;
+// 여러 형식을 받아 { 날짜: kg } 로 모음. 하루에 여러 번이면 가장 이른 기록
+function parseWeights(text) {
+  const lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/).filter((l) => l.trim());
+  const got = {};
+  const put = (dt, v) => {
+    if (!dt || !(v > 20 && v < 300)) return;
+    const old = got[dt.key];
+    if (!old || dt.min < old.min) got[dt.key] = { min: dt.min, v: Math.round(v * 10) / 10 };
+  };
+  // 머리글이 있는 CSV(오므론 등)인지 찾기
+  const sep = (lines[0] || '').includes('\t') ? '\t' : (lines[0] || '').includes(';') && !(lines[0] || '').includes(',') ? ';' : ',';
+  let hi = -1, di = -1, wi = -1, lb = false;
+  for (let i = 0; i < Math.min(lines.length, 15) && hi < 0; i++) {
+    const h = cells(lines[i], sep);
+    const w = h.findIndex((c) => KG_COL.test(c) && !NOT_KG.test(c));
+    const d = h.findIndex((c) => DATE_COL.test(c));
+    if (w >= 0 && d >= 0) { hi = i; di = d; wi = w; lb = /lb|ポンド|파운드/i.test(h[w]); }
+  }
+  if (hi >= 0) {
+    // 날짜와 시각이 다른 열에 있으면 합침
+    const head = cells(lines[hi], sep);
+    const ti = head.findIndex((c, i) => i !== di && /時刻|時間|시각|시간|^time$/i.test(c));
+    for (const line of lines.slice(hi + 1)) {
+      const c = cells(line, sep);
+      const v = parseFloat(String(c[wi] || '').replace(/[^\d.]/g, ''));
+      put(readDate(`${c[di]} ${ti >= 0 ? c[ti] : ''}`), lb ? v * 0.45359237 : v);
+    }
+  } else {
+    // 단축어(날짜|kg)나 직접 적은 줄
+    for (const line of lines) {
+      const m = line.match(/^(.*?\d{1,4}[^|,\t;]*)[|,\t;]\s*"?([\d.]+)/);
+      if (m) put(readDate(m[1]), parseFloat(m[2]));
+    }
+  }
+  return Object.fromEntries(Object.entries(got).map(([k, o]) => [k, o.v]));
+}
+function importLines(text) {
+  const got = parseWeights(text);
+  Object.assign(state.weights, got);
+  save();
+  return Object.keys(got).length;
+}
+// 오므론 앱이 내보낸 파일은 Shift_JIS일 수 있어서 글자가 깨지면 다시 읽음
+async function readFileText(file) {
+  const buf = await file.arrayBuffer();
+  const utf = new TextDecoder('utf-8').decode(buf);
+  if (!utf.includes('\uFFFD')) return utf;
+  try { return new TextDecoder('shift_jis').decode(buf); } catch (e) { return utf; }
+}
+$('csvBtn').addEventListener('click', () => $('csvFile').click());
+$('csvFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  const n = importLines(await readFileText(f));
+  alert(n ? `${f.name}에서 체중 기록 ${n}일치를 가져왔어요.` : '이 파일에서 날짜와 체중 열을 찾지 못했어요. 체중이 들어 있는 CSV인지 확인해 주세요.');
+  renderAll();
+});
+$('healthUrl').textContent = `${location.origin}${location.pathname}#health=`;
+$('pasteBtn').addEventListener('click', () => {
+  const n = importLines($('pasteW').value);
+  $('pasteW').value = '';
+  alert(n ? `체중 기록 ${n}개를 가져왔어요.` : '읽을 수 있는 줄이 없어요. 예: 2026-12-20,68.4');
+  renderAll();
+});
+function importFromHash() {
+  if (!location.hash.startsWith('#health=')) return;
+  let text = '';
+  try { text = decodeURIComponent(location.hash.slice(8).replace(/\+/g, '%20')); } catch (e) {}
+  history.replaceState(null, '', location.pathname + location.search);
+  // 링크만으로 기록이 바뀌지 않게, 가져오기 전에 한 번 물어봄
+  const got = parseWeights(text), n = Object.keys(got).length;
+  setTimeout(() => {
+    if (!n) { alert('건강 앱에서 받은 체중 기록이 없어요. 단축어를 확인해 주세요.'); return; }
+    if (!confirm(`체중 기록 ${n}일치를 가져올까요? 같은 날 기록은 덮어써요.`)) return;
+    Object.assign(state.weights, got); save(); renderAll();
+  }, 300);
+}
+importFromHash();
+window.addEventListener('hashchange', importFromHash);
+
+function renderAll() { renderStats(); renderPlans(); renderStageBar(); renderFasts(); renderWeight(); shownActive = undefined; tick(); }
+renderAll();
+setInterval(tick, 1000);
+// 다른 탭에서 기록이 바뀌면 다시 읽기
+window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); renderAll(); } });
+})();
+</script>
+</body>
+</html>

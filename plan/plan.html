@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 로드맵</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<style>
+/* 로드맵 탭 전용 — 공통 토큰(--ink, --clay …)과 목록 모양(.goal, form.add, .seg)을 그대로 씀 */
+.pl-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 14px; }
+.pl-bar .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.pl-bar .seg::-webkit-scrollbar { display: none; }
+.pl-bar .seg button { padding: 7px 14px; white-space: nowrap; }
+.pl-bar .seg button i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: 1px; }
+
+/* 간트차트: 왼쪽 이름 칸은 가로로 스크롤해도 붙어 있음 */
+.gantt { --lw: 180px; position: relative; overflow-x: auto; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+@media (max-width: 560px) { .gantt { --lw: 116px; } }
+.g-inner { position: relative; }
+.g-row { display: flex; height: 38px; border-bottom: 1px solid var(--line); }
+.g-row:last-child { border-bottom: 0; }
+.g-row.proj { height: 42px; background: var(--surface); }
+.g-label { position: sticky; left: 0; z-index: 3; flex: none; width: var(--lw); display: flex; align-items: center; gap: 8px;
+  padding: 0 10px 0 0; background: var(--bg); border-right: 1px solid var(--line); font-size: 14px; min-width: 0; }
+.g-row.proj .g-label { background: var(--surface); font-weight: 600; padding-left: 0; }
+.g-label .nm { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left;
+  border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+.g-label .nm:hover { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+.g-label .dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--c); margin-left: 2px; }
+.g-label .chk { width: 18px; height: 18px; border-color: var(--c); }
+.g-label .chk[aria-pressed="true"] { background: var(--c); }
+.g-label .ms { flex: none; width: 12px; height: 12px; transform: rotate(45deg) scale(.85); border: 1.5px solid var(--c); background: transparent; padding: 0; cursor: pointer; margin: 0 3px; }
+.g-label .ms[aria-pressed="true"] { background: var(--c); }
+.g-row.done .nm { color: var(--muted); text-decoration: line-through; }
+.g-track { position: relative; flex: none; }
+
+/* 머리글 (월 / 날짜 눈금) */
+.g-head { display: flex; height: 48px; border-bottom: 1px solid var(--line); }
+.g-head .g-label { color: var(--muted); font-size: 12px; font-weight: 400; }
+.g-mon, .g-tick { position: absolute; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.g-mon { top: 6px; font-size: 12px; font-weight: 600; padding-left: 6px; border-left: 1px solid var(--line); height: 42px; }
+.g-tick { top: 26px; font-size: 11px; color: var(--muted); transform: translateX(-50%); }
+.g-tick.we { color: var(--faint); }
+
+/* 배경 격자 · 주말 · 오늘 선 */
+.g-grid { position: absolute; top: 0; bottom: 0; pointer-events: none; z-index: 0; }
+.g-grid .we { position: absolute; top: 0; bottom: 0; background: var(--surface); opacity: .55; }
+.g-grid .ml { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); }
+.g-grid .now { position: absolute; top: 0; bottom: 0; border-left: 2px solid var(--clay); z-index: 2; }
+.g-grid .now span { position: absolute; top: 2px; left: 4px; font-size: 11px; font-weight: 600; color: var(--clay); white-space: nowrap; }
+
+/* 막대 · 마일스톤 */
+.g-bar { position: absolute; top: 8px; height: 22px; border-radius: 6px; z-index: 1; cursor: grab; touch-action: none;
+  background: color-mix(in srgb, var(--c) 28%, var(--bg)); border: 1px solid var(--c); overflow: hidden; user-select: none; -webkit-user-select: none; }
+.g-bar .pg { position: absolute; inset: 0 auto 0 0; background: var(--c); opacity: .85; }
+.g-bar .tx { position: relative; z-index: 1; display: block; padding: 0 8px; font-size: 12px; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.g-bar .rz { position: absolute; top: 0; right: 0; bottom: 0; width: 10px; cursor: ew-resize; z-index: 2; }
+.g-bar.late { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--clay); }
+.g-bar.dragging { cursor: grabbing; opacity: .8; }
+.g-row.done .g-bar { opacity: .55; }
+.g-sum { position: absolute; top: 17px; height: 8px; border-radius: 999px; background: color-mix(in srgb, var(--c) 30%, transparent); z-index: 1; overflow: hidden; pointer-events: none; }
+.g-sum i { display: block; height: 100%; background: var(--c); }
+.g-ms { position: absolute; top: 10px; width: 18px; height: 18px; margin-left: -9px; z-index: 1; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.g-ms::before { content: ""; position: absolute; inset: 2px; transform: rotate(45deg); background: var(--bg); border: 2px solid var(--c); border-radius: 2px; }
+.g-ms.done::before { background: var(--c); }
+.g-ms.late::before { border-color: var(--clay); background: var(--clay); }
+.g-ms span { position: absolute; left: 22px; top: -1px; font-size: 12px; white-space: nowrap; color: var(--muted); pointer-events: none; }
+.g-ms.dragging { cursor: grabbing; }
+.g-empty { padding: 36px 0; text-align: center; color: var(--muted); }
+.g-empty .btn { margin-top: 12px; }
+
+/* 마일스톤 목록 */
+.pl-dd { flex: none; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-dd.soon { color: var(--clay); font-weight: 600; }
+.pl-dd.over { background: var(--clay); color: #fff; border-radius: 999px; padding: 2px 10px; font-weight: 600; }
+.pl-ms .chk { border-radius: 3px; transform: rotate(45deg) scale(.8); border-color: var(--c); }
+.goal.done.pl-ms .chk { background: var(--c); }
+.pl-open { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; color: inherit; padding: 0; cursor: pointer; }
+.pl-open:hover .gtitle { text-decoration: underline; text-decoration-color: var(--faint); text-underline-offset: 3px; }
+
+form.add input[type="date"] { flex: 0 1 150px; color: var(--ink); }
+.pl-datelab { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); white-space: nowrap; flex: none; }
+.pl-datelab[hidden] { display: none; }
+#aName { flex: 1 1 220px; }
+.pl-colors { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 4px; }
+.pl-colors button { width: 26px; height: 26px; border-radius: 50%; border: 2px solid transparent; background: var(--c); cursor: pointer; padding: 0; }
+.pl-colors button[aria-pressed="true"] { border-color: var(--ink); box-shadow: inset 0 0 0 2px var(--bg); }
+.pl-range { display: flex; align-items: center; gap: 10px; }
+.pl-range input { flex: 1; accent-color: var(--clay); }
+.pl-range output { width: 3em; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink); }
+dialog .igrid textarea { grid-column: 1 / -1; }
+.igrid label[hidden] { display: none; }
+.pl-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+</style>
+</head>
+<body data-page="plan">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 로드맵: 이 탭의 화면은 이 파일에서만 관리해요. 데이터는 lifegame.plan.v1 -->
+  <section class="panel" id="tab-plan">
+    <div class="stats" id="plStats"></div>
+
+    <h2>간트차트</h2>
+    <p class="sub">막대를 끌면 날짜가 옮겨지고, 오른쪽 끝을 끌면 기간이 늘어나요. 이름이나 막대를 누르면 자세히 고칠 수 있어요.</p>
+    <div class="pl-bar">
+      <div class="seg" role="group" aria-label="프로젝트" id="projSeg"></div>
+      <div class="pl-tools">
+        <div class="seg" role="group" aria-label="눈금" id="zoomSeg">
+          <button data-zoom="week" aria-pressed="false">일</button>
+          <button data-zoom="month" aria-pressed="true">주</button>
+          <button data-zoom="quarter" aria-pressed="false">월</button>
+        </div>
+        <button class="btn ghost small" type="button" id="todayBtn">오늘로</button>
+      </div>
+    </div>
+    <div class="gantt" id="gantt"></div>
+
+    <form class="add" id="itemForm">
+      <input type="text" id="aName" placeholder="할 일 또는 마일스톤 (예: 디자인 시안)" maxlength="60" required aria-label="이름">
+      <select id="aProj" aria-label="프로젝트"></select>
+      <select id="aType" aria-label="종류">
+        <option value="task">할 일</option>
+        <option value="ms">마일스톤</option>
+      </select>
+      <label class="pl-datelab"><span id="aStartLab">시작</span><input type="date" id="aStart" required aria-label="시작일"></label>
+      <label class="pl-datelab" id="aEndWrap">끝<input type="date" id="aEnd" aria-label="마감일"></label>
+      <button class="btn" type="submit">추가</button>
+    </form>
+
+    <h2>마일스톤</h2>
+    <p class="sub">프로젝트의 큰 고비들이에요. 다가오는 순서로 보여요. 마름모를 누르면 달성으로 표시돼요.</p>
+    <ul class="goal-list" id="msList"></ul>
+
+    <h2>프로젝트</h2>
+    <p class="sub">프로젝트마다 색을 정하면 차트에서 같은 색으로 묶여요.</p>
+    <ul class="goal-list" id="projList"></ul>
+    <form class="add" id="projForm">
+      <input type="text" id="pName" placeholder="새 프로젝트 (예: 까루봇 선물 버전)" maxlength="40" required aria-label="프로젝트 이름">
+      <button class="btn" type="submit">만들기</button>
+    </form>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+
+<dialog id="itemDlg2">
+  <form method="dialog">
+    <h3 id="idTitle">할 일</h3>
+    <input type="text" id="idName" maxlength="60" required aria-label="이름" style="width:100%">
+    <div class="igrid">
+      <label>프로젝트<select id="idProj"></select></label>
+      <label>종류<select id="idType"><option value="task">할 일</option><option value="ms">마일스톤</option></select></label>
+      <label><span id="idStartLab">시작</span><input type="date" id="idStart" required></label>
+      <label id="idEndWrap">끝<input type="date" id="idEnd"></label>
+      <label id="idPgWrap" style="grid-column:1/-1">진행률
+        <span class="pl-range"><input type="range" id="idPg" min="0" max="100" step="5"><output id="idPgOut">0%</output></span>
+      </label>
+      <textarea id="idMemo" rows="2" maxlength="160" placeholder="한 줄 메모"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="idDelete">삭제</button>
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="projDlg">
+  <form method="dialog">
+    <h3>프로젝트</h3>
+    <input type="text" id="pdName" maxlength="40" required aria-label="이름" style="width:100%">
+    <span class="lbl">색</span>
+    <div class="pl-colors" id="pdColors"></div>
+    <label class="icheck" style="margin-top:12px"><input type="checkbox" id="pdHide"> 차트에서 숨기기 (끝난 프로젝트)</label>
+    <div class="row">
+      <button class="btn ghost" type="button" id="pdDelete">삭제</button>
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script>
+(() => {
+'use strict';
+const KEY = 'lifegame.plan.v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && !isNaN(parse(s));
+const today = () => keyOf(new Date());
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const md = (k) => { const d = parse(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const mdLong = (k) => { const d = parse(k); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+const DOW = ['일', '월', '화', '수', '목', '금', '토'];
+
+const COLORS = ['#D97757', '#4E9AA4', '#C99A2E', '#7A8F5B', '#8E6FB0', '#A8703F', '#6B8FC2', '#8E959C'];
+// 눈금: 하루가 몇 px인지
+const ZOOM = { week: 30, month: 12, quarter: 4 };
+
+/* ── 저장 ── */
+function load() {
+  let s;
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+  s.projects = Array.isArray(s.projects) ? s.projects.filter((p) => p && p.name) : [];
+  s.items = Array.isArray(s.items) ? s.items.filter((x) => x && x.name) : [];
+  s.projects.forEach((p, i) => { p.id ||= uid(); if (!COLORS.includes(p.color)) p.color = COLORS[i % COLORS.length]; p.hidden = !!p.hidden; });
+  const pids = s.projects.map((p) => p.id);
+  s.items.forEach((x) => {
+    x.id ||= uid();
+    if (x.type !== 'ms') x.type = 'task';
+    if (!isDate(x.start)) x.start = today();
+    if (x.type === 'task') { if (!isDate(x.end) || x.end < x.start) x.end = x.start; } else delete x.end;
+    x.progress = Math.max(0, Math.min(100, parseInt(x.progress, 10) || 0));
+    if (!pids.includes(x.proj)) x.proj = pids[0] || null;
+  });
+  if (!ZOOM[s.zoom]) s.zoom = 'month';
+  if (s.filter !== 'all' && !pids.includes(s.filter)) s.filter = 'all';
+  return s;
+}
+let state = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+const projOf = (id) => state.projects.find((p) => p.id === id);
+const isDone = (x) => x.progress >= 100;
+const endOf = (x) => (x.type === 'ms' ? x.start : x.end);
+const isLate = (x) => !isDone(x) && endOf(x) < today();
+const visibleProjects = () => state.projects.filter((p) => (state.filter === 'all' ? !p.hidden : p.id === state.filter));
+const itemsOf = (pid) => state.items.filter((x) => x.proj === pid)
+  .sort((a, b) => a.start.localeCompare(b.start) || endOf(a).localeCompare(endOf(b)) || (a.type === 'ms') - (b.type === 'ms'));
+// 기간 가중 진행률 (마일스톤은 하루짜리로 셈)
+function projProgress(pid) {
+  const xs = state.items.filter((x) => x.proj === pid);
+  if (!xs.length) return 0;
+  let w = 0, s = 0;
+  xs.forEach((x) => { const d = x.type === 'ms' ? 1 : diff(x.start, x.end) + 1; w += d; s += d * x.progress; });
+  return Math.round(s / w);
+}
+
+/* ── 위 요약 ── */
+function renderStats() {
+  const t = today(), wk = addDays(t, 7);
+  const active = state.projects.filter((p) => !p.hidden && state.items.some((x) => x.proj === p.id && !isDone(x))).length;
+  const nextMs = state.items.filter((x) => x.type === 'ms' && !isDone(x) && x.start >= t).sort((a, b) => a.start.localeCompare(b.start))[0];
+  const week = state.items.filter((x) => x.type === 'task' && !isDone(x) && x.start <= wk && x.end >= t).length;
+  const late = state.items.filter(isLate).length;
+  const dd = nextMs ? diff(t, nextMs.start) : null;
+  $('plStats').innerHTML = `
+    <div class="stat"><div class="k">진행 중 프로젝트</div><div class="v">${active}개</div><div class="s">전체 ${state.projects.length}개</div></div>
+    <div class="stat"><div class="k">다음 마일스톤</div><div class="v">${nextMs ? (dd === 0 ? 'D-Day' : `D-${dd}`) : '없음'}</div><div class="s">${nextMs ? esc(nextMs.name) : '마일스톤을 정해 보세요'}</div></div>
+    <div class="stat"><div class="k">이번 주 할 일</div><div class="v">${week}개</div><div class="s">오늘부터 7일 안</div></div>
+    <div class="stat"><div class="k">지연</div><div class="v">${late ? `${late}개` : '없음'}</div><div class="s">${late ? '마감이 지났어요' : '모두 제때 가고 있어요'}</div></div>`;
+}
+
+/* ── 프로젝트 필터 · 눈금 ── */
+function renderSeg() {
+  const btn = (id, label, color) => `<button data-f="${id}" aria-pressed="${state.filter === id}"${color ? ` style="--c:${color}"` : ''}>${color ? '<i></i>' : ''}${esc(label)}</button>`;
+  $('projSeg').innerHTML = btn('all', '전체') + state.projects.map((p) => btn(p.id, p.name, p.color)).join('');
+  $('projSeg').style.display = state.projects.length < 2 ? 'none' : '';
+  document.querySelectorAll('#zoomSeg button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.zoom === state.zoom));
+}
+$('projSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  state.filter = b.dataset.f; save(); render(); scrollToToday();
+});
+document.querySelectorAll('#zoomSeg button').forEach((b) => b.addEventListener('click', () => {
+  state.zoom = b.dataset.zoom; save(); render(); scrollToToday();
+}));
+$('todayBtn').addEventListener('click', () => scrollToToday(true));
+
+/* ── 간트차트 ── */
+let view = null; // { from, px, days }
+function chartRange(projects) {
+  const t = today();
+  let lo = t, hi = t;
+  projects.forEach((p) => itemsOf(p.id).forEach((x) => { if (x.start < lo) lo = x.start; if (endOf(x) > hi) hi = endOf(x); }));
+  const px = ZOOM[state.zoom];
+  // 달 처음부터 시작해서 오른쪽에 여유를 둠
+  const a = parse(addDays(lo, -7)); a.setDate(1);
+  let from = keyOf(a);
+  let to = addDays(hi, state.zoom === 'quarter' ? 60 : state.zoom === 'month' ? 28 : 14);
+  const minDays = Math.ceil(900 / px);
+  if (diff(from, to) < minDays) to = addDays(from, minDays);
+  return { from, px, days: diff(from, to) + 1 };
+}
+const xOf = (k) => diff(view.from, k) * view.px;
+
+function headHTML() {
+  const { from, px, days } = view;
+  let mons = '', ticks = '', grid = '';
+  for (let i = 0; i < days; i++) {
+    const k = addDays(from, i), d = parse(k), x = i * px, dow = d.getDay();
+    if (d.getDate() === 1) {
+      const lab = state.zoom === 'quarter' && d.getMonth() !== 0 ? `${d.getMonth() + 1}월` : `${d.getFullYear()}년 ${d.getMonth() + 1}월`;
+      mons += `<div class="g-mon" style="left:${x}px">${lab}</div>`;
+      grid += `<div class="ml" style="left:${x}px"></div>`;
+    }
+    if (state.zoom === 'week') {
+      ticks += `<div class="g-tick${dow === 0 || dow === 6 ? ' we' : ''}" style="left:${x + px / 2}px">${d.getDate()}</div>`;
+      if (dow === 0 || dow === 6) grid += `<div class="we" style="left:${x}px;width:${px}px"></div>`;
+    } else if (state.zoom === 'month' && dow === 1) {
+      ticks += `<div class="g-tick" style="left:${x}px">${d.getDate()}</div>`;
+    } else if (state.zoom === 'quarter' && (d.getDate() === 15)) {
+      ticks += `<div class="g-tick" style="left:${x}px">15</div>`;
+    }
+  }
+  const t = today(), tx = xOf(t) + (state.zoom === 'week' ? px / 2 : 0);
+  if (tx >= 0 && tx <= days * px) grid += `<div class="now" style="left:${tx}px"><span>오늘</span></div>`;
+  return { mons, ticks, grid };
+}
+
+function render() {
+  renderStats();
+  renderSeg();
+  renderGantt();
+  renderMs();
+  renderProjects();
+  renderSelects();
+}
+
+function renderGantt() {
+  const el = $('gantt');
+  const projects = visibleProjects();
+  if (!state.projects.length) {
+    el.innerHTML = `<div class="g-empty">아직 프로젝트가 없어요. 아래에서 만들거나 예시로 시작해 보세요.<br><button class="btn ghost small" type="button" id="sampleBtn">예시 불러오기</button></div>`;
+    $('sampleBtn').addEventListener('click', loadSample);
+    view = null; return;
+  }
+  if (!projects.length) { el.innerHTML = `<div class="g-empty">보이는 프로젝트가 없어요. 숨긴 프로젝트는 아래 목록에서 다시 켤 수 있어요.</div>`; view = null; return; }
+  view = chartRange(projects);
+  const W = view.days * view.px;
+  const { mons, ticks, grid } = headHTML();
+  const rows = [];
+  projects.forEach((p) => {
+    const xs = itemsOf(p.id);
+    const pg = projProgress(p.id);
+    let sum = '';
+    if (xs.length) {
+      const lo = xs.reduce((m, x) => (x.start < m ? x.start : m), xs[0].start);
+      const hi = xs.reduce((m, x) => (endOf(x) > m ? endOf(x) : m), endOf(xs[0]));
+      sum = `<div class="g-sum" style="left:${xOf(lo)}px;width:${Math.max(view.px, (diff(lo, hi) + 1) * view.px)}px"><i style="width:${pg}%"></i></div>`;
+    }
+    rows.push(`<div class="g-row proj" style="--c:${p.color}">
+      <div class="g-label"><span class="dot"></span><button class="nm" type="button" data-proj="${p.id}" title="${esc(p.name)}">${esc(p.name)}</button><span class="gmeta">${pg}%</span></div>
+      <div class="g-track" style="width:${W}px">${sum}</div></div>`);
+    xs.forEach((x) => {
+      const done = isDone(x), late = isLate(x);
+      let mark, shape;
+      if (x.type === 'ms') {
+        mark = `<button class="ms" type="button" data-toggle="${x.id}" aria-pressed="${done}" aria-label="달성 표시"></button>`;
+        const cx = xOf(x.start) + view.px / 2;
+        shape = `<div class="g-ms${done ? ' done' : ''}${late ? ' late' : ''}" data-id="${x.id}" style="left:${cx}px" title="${esc(x.name)} · ${mdLong(x.start)}"><span>${esc(x.name)}</span></div>`;
+      } else {
+        mark = `<button class="chk" type="button" data-toggle="${x.id}" aria-pressed="${done}" aria-label="완료 표시"></button>`;
+        const w = (diff(x.start, x.end) + 1) * view.px;
+        shape = `<div class="g-bar${late ? ' late' : ''}" data-id="${x.id}" style="left:${xOf(x.start)}px;width:${w}px" title="${esc(x.name)} · ${md(x.start)}–${md(x.end)} · ${x.progress}%">
+          <i class="pg" style="width:${x.progress}%"></i><span class="tx">${w > 60 ? esc(x.name) : ''}</span><span class="rz" data-rz="1"></span></div>`;
+      }
+      rows.push(`<div class="g-row${done ? ' done' : ''}" style="--c:${p.color}">
+        <div class="g-label">${mark}<button class="nm" type="button" data-item="${x.id}" title="${esc(x.name)}">${esc(x.name)}</button></div>
+        <div class="g-track" style="width:${W}px">${shape}</div></div>`);
+    });
+  });
+  el.innerHTML = `<div class="g-inner" style="width:calc(var(--lw) + ${W}px)">
+    <div class="g-grid" style="left:var(--lw);width:${W}px">${grid}</div>
+    <div class="g-row g-head"><div class="g-label">${state.zoom === 'week' ? '일 단위' : state.zoom === 'month' ? '주 단위 (월요일)' : '월 단위'}</div>
+      <div class="g-track" style="width:${W}px">${mons}${ticks}</div></div>
+    ${rows.join('')}</div>`;
+}
+
+function scrollToToday(smooth) {
+  if (!view) return;
+  const el = $('gantt');
+  const lw = el.querySelector('.g-label')?.offsetWidth || 0;
+  const left = Math.max(0, xOf(today()) - (el.clientWidth - lw) * 0.25);
+  el.scrollTo({ left, behavior: smooth ? 'smooth' : 'auto' });
+}
+
+/* 끌어서 옮기기 · 늘이기 (일 단위로 맞춤) */
+let drag = null;
+$('gantt').addEventListener('pointerdown', (e) => {
+  const shape = e.target.closest('.g-bar, .g-ms'); if (!shape || e.button > 0) return;
+  const x = state.items.find((i) => i.id === shape.dataset.id); if (!x) return;
+  drag = { x, shape, mode: e.target.dataset.rz ? 'resize' : 'move', sx: e.clientX, dx: 0, moved: false,
+    left: parseFloat(shape.style.left), width: parseFloat(shape.style.width) || 0 };
+  shape.setPointerCapture(e.pointerId);
+});
+$('gantt').addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dpx = e.clientX - drag.sx;
+  if (!drag.moved && Math.abs(dpx) < 4) return;
+  drag.moved = true; drag.shape.classList.add('dragging');
+  drag.dx = Math.round(dpx / view.px);
+  if (drag.mode === 'move') drag.shape.style.left = `${drag.left + drag.dx * view.px}px`;
+  else drag.shape.style.width = `${Math.max(view.px, drag.width + drag.dx * view.px)}px`;
+  drag.shape.title = drag.mode === 'move'
+    ? `${md(addDays(drag.x.start, drag.dx))}${drag.x.type === 'task' ? '–' + md(addDays(drag.x.end, drag.dx)) : ''}`
+    : `${md(drag.x.start)}–${md(maxKey(drag.x.start, addDays(drag.x.end, drag.dx)))}`;
+});
+const maxKey = (a, b) => (a > b ? a : b);
+function endDrag(cancel) {
+  if (!drag) return;
+  const { x, moved, dx, mode } = drag;
+  drag = null;
+  if (!moved) { if (!cancel) openItem(x.id); return; }
+  if (!cancel && dx) {
+    if (mode === 'move') { x.start = addDays(x.start, dx); if (x.type === 'task') x.end = addDays(x.end, dx); }
+    else x.end = maxKey(x.start, addDays(x.end, dx));
+    save();
+  }
+  const sl = $('gantt').scrollLeft;
+  render(); $('gantt').scrollLeft = sl;
+}
+$('gantt').addEventListener('pointerup', () => endDrag(false));
+$('gantt').addEventListener('pointercancel', () => endDrag(true));
+$('gantt').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-toggle]'); if (t) return toggle(t.dataset.toggle);
+  const it = e.target.closest('[data-item]'); if (it) return openItem(it.dataset.item);
+  const pj = e.target.closest('[data-proj]'); if (pj) return openProj(pj.dataset.proj);
+});
+
+function toggle(id) {
+  const x = state.items.find((i) => i.id === id); if (!x) return;
+  x.progress = isDone(x) ? 0 : 100;
+  save();
+  const sl = $('gantt').scrollLeft; render(); $('gantt').scrollLeft = sl;
+}
+
+/* ── 마일스톤 목록 ── */
+function renderMs() {
+  const t = today();
+  const ms = state.items.filter((x) => x.type === 'ms' && projOf(x.proj));
+  const open = ms.filter((x) => !isDone(x)).sort((a, b) => a.start.localeCompare(b.start));
+  const done = ms.filter(isDone).sort((a, b) => b.start.localeCompare(a.start)).slice(0, 5);
+  const li = (x) => {
+    const p = projOf(x.proj), d = diff(t, x.start), fin = isDone(x);
+    let cls = '', txt = '';
+    if (fin) txt = mdLong(x.start);
+    else if (d < 0) { cls = 'over'; txt = `${-d}일 지남`; }
+    else if (d === 0) { cls = 'soon'; txt = 'D-Day'; }
+    else { cls = d <= 7 ? 'soon' : ''; txt = `D-${d}`; }
+    return `<li class="goal pl-ms${fin ? ' done' : ''}" style="--c:${p.color}">
+      <button class="chk" type="button" data-toggle="${x.id}" aria-label="${fin ? '달성 취소' : '달성'}"></button>
+      <button class="pl-open" type="button" data-item="${x.id}"><div class="gtitle">${esc(x.name)}</div>
+        <div class="gmeta">${esc(p.name)} · ${mdLong(x.start)} (${DOW[parse(x.start).getDay()]})</div></button>
+      <span class="pl-dd ${cls}">${txt}</span></li>`;
+  };
+  $('msList').innerHTML = open.length || done.length
+    ? open.map(li).join('') + done.map(li).join('')
+    : `<li class="goal"><span class="gmeta">아직 마일스톤이 없어요. 위에서 종류를 '마일스톤'으로 골라 추가해 보세요.</span></li>`;
+}
+$('msList').addEventListener('click', (e) => {
+  const t = e.target.closest('[data-toggle]'); if (t) return toggle(t.dataset.toggle);
+  const it = e.target.closest('[data-item]'); if (it) openItem(it.dataset.item);
+});
+
+/* ── 프로젝트 목록 ── */
+function renderProjects() {
+  $('projList').innerHTML = state.projects.map((p) => {
+    const xs = state.items.filter((x) => x.proj === p.id);
+    const ms = xs.filter((x) => x.type === 'ms');
+    const pg = projProgress(p.id);
+    return `<li class="subgoal" style="--c:${p.color}">
+      <button class="pl-open name" type="button" data-proj="${p.id}">${esc(p.name)}${p.hidden ? ' <span class="gmeta">(숨김)</span>' : ''}</button>
+      <span class="gmeta">할 일 ${xs.length - ms.length} · 마일스톤 ${ms.filter(isDone).length}/${ms.length}</span>
+      <span class="prog">${pg}%</span>
+      <div class="bar"><i style="width:${pg}%"></i></div></li>`;
+  }).join('');
+  $('projList').classList.toggle('subgoals', true);
+}
+$('projList').addEventListener('click', (e) => { const b = e.target.closest('[data-proj]'); if (b) openProj(b.dataset.proj); });
+
+function renderSelects() {
+  const opts = state.projects.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('');
+  const keep = $('aProj').value;
+  $('aProj').innerHTML = opts || '<option value="">먼저 프로젝트를 만드세요</option>';
+  if (state.projects.some((p) => p.id === keep)) $('aProj').value = keep;
+  else if (state.filter !== 'all') $('aProj').value = state.filter;
+  $('idProj').innerHTML = opts;
+}
+
+/* ── 추가 ── */
+function syncAddType() {
+  const ms = $('aType').value === 'ms';
+  $('aEndWrap').hidden = ms;
+  $('aStartLab').textContent = ms ? '날짜' : '시작';
+}
+$('aType').addEventListener('change', syncAddType);
+$('aStart').value = today();
+$('aEnd').value = addDays(today(), 6);
+$('aStart').addEventListener('change', () => { if (!$('aEnd').value || $('aEnd').value < $('aStart').value) $('aEnd').value = addDays($('aStart').value, 6); });
+$('itemForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  let proj = $('aProj').value;
+  if (!proj) {
+    const p = { id: uid(), name: '내 프로젝트', color: COLORS[0], hidden: false };
+    state.projects.push(p); proj = p.id;
+  }
+  const type = $('aType').value, start = $('aStart').value || today();
+  let end = $('aEnd').value || addDays(start, 6);
+  if (end < start) end = start;
+  const x = { id: uid(), proj, type, name: $('aName').value.trim(), start, progress: 0 };
+  if (type === 'task') x.end = end;
+  state.items.push(x); save();
+  $('aName').value = '';
+  $('aStart').value = end < today() ? today() : addDays(end, 1);
+  $('aEnd').value = addDays($('aStart').value, 6);
+  render();
+  const lw = $('gantt').querySelector('.g-label')?.offsetWidth || 0;
+  if (view) $('gantt').scrollTo({ left: Math.max(0, xOf(start) - ($('gantt').clientWidth - lw) * 0.25), behavior: 'smooth' });
+});
+$('projForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const used = state.projects.map((p) => p.color);
+  const p = { id: uid(), name: $('pName').value.trim(), color: COLORS.find((c) => !used.includes(c)) || COLORS[state.projects.length % COLORS.length], hidden: false };
+  state.projects.push(p); save();
+  $('pName').value = '';
+  render(); $('aProj').value = p.id;
+});
+
+/* ── 할 일 · 마일스톤 고치기 ── */
+let editing = null;
+function syncDlgType() {
+  const ms = $('idType').value === 'ms';
+  $('idEndWrap').hidden = ms;
+  $('idStartLab').textContent = ms ? '날짜' : '시작';
+  $('idTitle').textContent = ms ? '마일스톤' : '할 일';
+  $('idPgWrap').hidden = ms;
+}
+$('idType').addEventListener('change', syncDlgType);
+$('idPg').addEventListener('input', () => { $('idPgOut').textContent = `${$('idPg').value}%`; });
+function openItem(id) {
+  const x = state.items.find((i) => i.id === id); if (!x) return;
+  editing = x;
+  $('idName').value = x.name;
+  $('idProj').value = x.proj;
+  $('idType').value = x.type;
+  $('idStart').value = x.start;
+  $('idEnd').value = x.end || addDays(x.start, 6);
+  $('idPg').value = x.progress; $('idPgOut').textContent = `${x.progress}%`;
+  $('idMemo').value = x.memo || '';
+  syncDlgType();
+  $('itemDlg2').showModal();
+}
+$('itemDlg2').addEventListener('close', () => {
+  const x = editing; editing = null;
+  if (!x || $('itemDlg2').returnValue !== 'ok') return;
+  x.name = $('idName').value.trim() || x.name;
+  x.proj = $('idProj').value || x.proj;
+  const wasMs = x.type === 'ms';
+  x.type = $('idType').value;
+  x.start = $('idStart').value || x.start;
+  if (x.type === 'task') { x.end = $('idEnd').value || x.start; if (x.end < x.start) x.end = x.start; x.progress = +$('idPg').value; }
+  else { delete x.end; if (!wasMs) x.progress = x.progress >= 100 ? 100 : 0; }
+  x.memo = $('idMemo').value.trim();
+  if (!x.memo) delete x.memo;
+  save();
+  const sl = $('gantt').scrollLeft; render(); $('gantt').scrollLeft = sl;
+});
+$('idDelete').addEventListener('click', () => {
+  const x = editing; if (!x) return;
+  if (!confirm(`'${x.name}'을(를) 지울까요?`)) return;
+  state.items = state.items.filter((i) => i !== x);
+  editing = null; save();
+  $('itemDlg2').close('cancel'); render();
+});
+
+/* ── 프로젝트 고치기 ── */
+let editProj = null, pickColor = null;
+function paintColors() {
+  $('pdColors').innerHTML = COLORS.map((c) => `<button type="button" style="--c:${c}" data-c="${c}" aria-pressed="${c === pickColor}" aria-label="색 ${c}"></button>`).join('');
+}
+$('pdColors').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (!b) return; pickColor = b.dataset.c; paintColors(); });
+function openProj(id) {
+  const p = projOf(id); if (!p) return;
+  editProj = p; pickColor = p.color;
+  $('pdName').value = p.name;
+  $('pdHide').checked = p.hidden;
+  paintColors();
+  $('projDlg').showModal();
+}
+$('projDlg').addEventListener('close', () => {
+  const p = editProj; editProj = null;
+  if (!p || $('projDlg').returnValue !== 'ok') return;
+  p.name = $('pdName').value.trim() || p.name;
+  p.color = pickColor || p.color;
+  p.hidden = $('pdHide').checked;
+  if (p.hidden && state.filter === p.id) state.filter = 'all';
+  save(); render();
+});
+$('pdDelete').addEventListener('click', () => {
+  const p = editProj; if (!p) return;
+  const n = state.items.filter((x) => x.proj === p.id).length;
+  if (!confirm(`'${p.name}' 프로젝트${n ? `와 그 안의 ${n}개 항목` : ''}을 지울까요? 되돌릴 수 없어요.`)) return;
+  state.projects = state.projects.filter((x) => x !== p);
+  state.items = state.items.filter((x) => x.proj !== p.id);
+  if (state.filter === p.id) state.filter = 'all';
+  editProj = null; save();
+  $('projDlg').close('cancel'); render();
+});
+
+/* ── 예시 ── */
+function loadSample() {
+  const t = today(), d = (n) => addDays(t, n);
+  const a = { id: uid(), name: 'LifeGame 로드맵 (예시)', color: COLORS[0], hidden: false };
+  const b = { id: uid(), name: '건강 루틴 (예시)', color: COLORS[1], hidden: false };
+  state.projects.push(a, b);
+  state.items.push(
+    { id: uid(), proj: a.id, type: 'task', name: '기획 정리', start: d(-14), end: d(-6), progress: 100 },
+    { id: uid(), proj: a.id, type: 'task', name: '화면 디자인', start: d(-7), end: d(5), progress: 60 },
+    { id: uid(), proj: a.id, type: 'ms', name: '웹 버전 공개', start: d(10), progress: 0 },
+    { id: uid(), proj: a.id, type: 'task', name: '위젯 개발', start: d(8), end: d(35), progress: 0 },
+    { id: uid(), proj: a.id, type: 'ms', name: 'App Store 제출', start: d(40), progress: 0 },
+    { id: uid(), proj: b.id, type: 'task', name: '아침 걷기 습관 만들기', start: d(-3), end: d(25), progress: 20 },
+    { id: uid(), proj: b.id, type: 'ms', name: '하프마라톤', start: d(60), progress: 0 },
+  );
+  save(); render(); scrollToToday();
+}
+
+syncAddType();
+render();
+requestAnimationFrame(() => scrollToToday());
+})();
+</script>
+</body>
+</html>

@@ -8,6 +8,9 @@ window.LifeGameBackup = (() => {
     'lifegame.web.v1',       // 인생·오늘·만다라트·여행·소지품·트로피
     'lifegame.wardrobe.v1',  // 옷장 (옷·신발·소품, 착용 기록)
     'lifegame.home.v1',      // 집 (냉장고·찬장, 소모품, 살 것)
+    'lifegame.plan.v1',      // 로드맵 (프로젝트, 할 일, 마일스톤)
+    'lifegame.body.v1',      // 몸 (간헐적 단식, 체중)
+    'lifegame.wealth.v1',    // 부 (다섯 가지 부 점검, 메꾸기 행동, 무소비 챌린지)
   ];
   // IndexedDB에 저장되는 사진
   const IMAGE_DBS = [

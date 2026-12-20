@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 부</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<style>
+/* 부 탭 전용 — 다섯 가지 부(The 5 Types of Wealth)와 무소비 챌린지 */
+.wl-month { display: flex; align-items: center; gap: 6px; margin: 0 0 16px; }
+.wl-month b { font-family: var(--serif); font-weight: 400; font-size: 18px; min-width: 7.5em; text-align: center; }
+.wl-month button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font: inherit; }
+.wl-month button:disabled { opacity: .35; cursor: default; }
+
+.wl-top { display: grid; grid-template-columns: 360px 1fr; gap: 24px; align-items: center; margin-bottom: 18px; }
+@media (max-width: 680px) { .wl-top { grid-template-columns: 1fr; } }
+.radar svg { width: 100%; max-width: 360px; display: block; margin: 0 auto; overflow: visible; }
+.radar .rg { fill: none; stroke: var(--line); }
+.radar .ra { stroke: var(--line); }
+.radar .cur { fill: color-mix(in srgb, var(--clay) 22%, transparent); stroke: var(--clay); stroke-width: 2; stroke-linejoin: round; }
+.radar .prev { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 4; stroke-linejoin: round; }
+.radar .vx { fill: var(--clay); stroke: var(--bg); stroke-width: 2; }
+.radar .lab { font-size: 13px; fill: var(--ink); font-weight: 500; }
+.radar .num { font-size: 12px; fill: var(--muted); font-variant-numeric: tabular-nums; }
+.legend { display: flex; gap: 16px; justify-content: center; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.legend i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--clay); margin-right: 6px; vertical-align: 3px; }
+.legend i.p { border-top: 1.5px dashed var(--muted); }
+
+.wl-sum { display: grid; gap: 10px; }
+.wl-row { display: grid; grid-template-columns: 4.5em 1fr 3.2em; gap: 10px; align-items: center; font-size: 14px; }
+.wl-row .bar { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; }
+.wl-row .bar i { display: block; height: 100%; background: var(--clay); border-radius: 999px; }
+.wl-row.weak .nm { color: var(--clay); font-weight: 600; }
+.wl-row .sc { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.wl-row.unset .sc { color: var(--faint); }
+
+.wl-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 680px) { .wl-cards { grid-template-columns: 1fr; } }
+.wl-card { background: var(--surface); border-radius: 16px; padding: 16px 16px 8px; }
+.wl-card.weak { box-shadow: inset 0 0 0 1.5px var(--clay); }
+.wl-card h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.wl-card h3 small { font-family: var(--sans); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wl-card .en { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.wl-q { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.wl-q span { flex: 1; min-width: 0; }
+.wl-q .seg { flex: none; padding: 3px; }
+.wl-q .seg button { padding: 4px 10px; font-size: 12px; }
+.wl-weak-tag { font-size: 11px; font-weight: 600; color: var(--clay); border: 1px solid var(--clay); border-radius: 999px; padding: 1px 7px; margin-left: 6px; vertical-align: 2px; font-family: var(--sans); }
+
+.wl-acts .goal { gap: 12px; }
+.wl-acts .tag { flex: none; font-size: 12px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 10px 0 0; }
+.chips button { border: 1px dashed var(--faint); background: none; color: var(--muted); border-radius: 999px; padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+.chips button:hover { color: var(--ink); border-color: var(--ink); }
+.del { border: 0; background: none; color: var(--faint); cursor: pointer; font-size: 18px; padding: 0 4px; }
+.del:hover { color: var(--ink); }
+
+/* 무소비 달력 */
+.ns-wrap { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 24px; align-items: start; }
+@media (max-width: 680px) { .ns-wrap { grid-template-columns: 1fr; } }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; max-width: 440px; }
+.cal .dw { text-align: center; font-size: 12px; color: var(--muted); padding-bottom: 2px; }
+.cal .dw.sun { color: var(--clay); }
+.cal button { aspect-ratio: 1; border: 0; border-radius: 50%; background: var(--surface); color: var(--ink); font: inherit; font-size: 13px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; position: relative; }
+.cal button.n { background: var(--clay); color: #fff; font-weight: 600; }
+.cal button.s { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line); color: var(--muted); }
+.cal button.s::after { content: ""; position: absolute; width: 60%; height: 1.5px; background: var(--faint); transform: rotate(-45deg); }
+.cal button.today { outline: 2px solid var(--ink); outline-offset: 2px; }
+.cal button:disabled { background: transparent; color: var(--faint); cursor: default; box-shadow: inset 0 0 0 1px var(--line); opacity: .6; }
+.cal .pad { visibility: hidden; }
+.ns-legend { display: flex; gap: 14px; font-size: 12px; color: var(--muted); margin: 10px 0 0; flex-wrap: wrap; }
+.ns-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.ns-side .big2 { font-family: var(--serif); font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; }
+.ns-side .big2 small { font-size: 18px; color: var(--muted); }
+.ns-side .meter { height: 8px; background: var(--line); border-radius: 999px; overflow: hidden; margin: 12px 0 6px; }
+.ns-side .meter i { display: block; height: 100%; background: var(--clay); border-radius: 999px; }
+.ns-side p { margin: 4px 0; font-size: 14px; color: var(--muted); }
+.ns-side p b { color: var(--ink); font-weight: 600; }
+.ns-side label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.ns-side input { width: 110px; }
+.ns-hist { display: flex; gap: 6px; align-items: flex-end; height: 70px; margin: 18px 0 4px; }
+.ns-hist div { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; font-size: 11px; color: var(--muted); }
+.ns-hist i { display: block; width: 100%; max-width: 26px; background: var(--ink); opacity: .75; border-radius: 4px 4px 0 0; min-height: 2px; }
+.ns-hist .cur i { background: var(--clay); opacity: 1; }
+#nsRules { width: 100%; margin-top: 14px; font-size: 14px; }
+</style>
+</head>
+<body data-page="wealth">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 부: 이 탭의 화면은 이 파일에서만 관리해요. 데이터는 lifegame.wealth.v1 -->
+  <section class="panel" id="tab-wealth">
+    <div class="stats" id="wlStats"></div>
+
+    <h2>다섯 가지 부</h2>
+    <p class="sub">Sahil Bloom의 『The 5 Types of Wealth』에서 말하는 시간·사회·정신·신체·재정의 부를 한 달에 한 번 점검해요. 문장마다 지금의 나에 가까운 쪽을 고르면 0–10점으로 바뀌고, 가장 낮은 부가 이번 달에 채울 곳이에요.</p>
+    <div class="wl-month">
+      <button type="button" id="mPrev" aria-label="지난 달">‹</button>
+      <b id="mLabel"></b>
+      <button type="button" id="mNext" aria-label="다음 달">›</button>
+    </div>
+    <div class="wl-top">
+      <div class="radar">
+        <svg id="radar" viewBox="-40 -20 400 360" role="img" aria-label="다섯 가지 부 점수 레이더 차트"></svg>
+        <div class="legend"><span><i></i>이번 점검</span><span id="legPrev"><i class="p"></i>지난 달</span></div>
+      </div>
+      <div class="wl-sum" id="wlSum"></div>
+    </div>
+    <div class="wl-cards" id="wlCards"></div>
+
+    <h2>부족한 부분 메꾸기</h2>
+    <p class="sub" id="actSub">이번 달에 해 볼 작은 행동을 적어요. 해낸 것은 동그라미를 눌러 체크하고, 다음 달이 되면 체크만 새로 시작해요.</p>
+    <ul class="goal-list wl-acts" id="actList"></ul>
+    <form class="add" id="actForm">
+      <input type="text" id="actName" placeholder="행동 (예: 일요일 저녁엔 휴대폰 끄기)" maxlength="60" required aria-label="행동">
+      <select id="actW" aria-label="어떤 부"></select>
+      <button class="btn" type="submit">추가</button>
+    </form>
+    <div class="chips" id="chips"></div>
+
+    <h2>무소비 챌린지</h2>
+    <p class="sub">돈을 하나도 쓰지 않은 날을 달력에 칠해요. 한 번 누르면 무소비, 두 번 누르면 쓴 날, 세 번 누르면 지워져요.</p>
+    <div class="wl-month">
+      <button type="button" id="nPrev" aria-label="지난 달">‹</button>
+      <b id="nLabel"></b>
+      <button type="button" id="nNext" aria-label="다음 달">›</button>
+    </div>
+    <div class="ns-wrap">
+      <div>
+        <div class="cal" id="cal"></div>
+        <div class="ns-legend"><span><i style="background:var(--clay)"></i>무소비</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--line)"></i>쓴 날</span><span><i style="background:var(--surface)"></i>아직 안 적음</span></div>
+      </div>
+      <div class="ns-side" id="nsSide"></div>
+    </div>
+    <textarea id="nsRules" rows="2" maxlength="200" placeholder="내 규칙 (예: 월세·교통비·공과금 같은 고정비는 소비로 치지 않기)" aria-label="무소비 규칙"></textarea>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script>
+(() => {
+'use strict';
+const KEY = 'lifegame.wealth.v1';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const today = () => keyOf(new Date());
+const monthOf = (k) => k.slice(0, 7);
+const shiftMonth = (m, n) => { const d = parse(m + '-01'); d.setMonth(d.getMonth() + n); return keyOf(d).slice(0, 7); };
+const mLabel = (m) => { const d = parse(m + '-01'); return `${d.getFullYear()}년 ${d.getMonth() + 1}월`; };
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
+
+// 다섯 가지 부 — 문장은 이 앱에서 새로 쓴 자기 점검 문장이에요
+const WEALTH = [
+  { id: 'time', name: '시간', en: 'Time Wealth', qs: ['내 하루의 대부분을 내가 정한다', '중요한 일에 쓸 시간을 미리 떼어 둔다', '"바빠서 못 했다"는 말을 잘 하지 않는다', '하루에 한 번은 한 가지에만 온전히 집중한다'],
+    tips: ['한 주에 한 번 일정 없는 반나절 비우기', '아침 첫 1시간은 알림 끄고 중요한 일', '안 해도 되는 약속 하나 정중히 거절하기', '부모님과 남은 만남 횟수 세어 보기'] },
+  { id: 'social', name: '사회', en: 'Social Wealth', qs: ['힘들 때 바로 연락할 수 있는 사람이 여럿 있다', '가족·친구와 정기적으로 얼굴을 본다', '내가 속해 있다고 느끼는 모임이 있다', '최근 누군가를 먼저 도와주거나 챙겼다'],
+    tips: ['한 달 못 본 친구에게 먼저 연락하기', '가족과 휴대폰 없이 저녁 먹기', '매주 한 사람에게 고맙다고 말하기', '새 모임이나 수업 하나 나가 보기'] },
+  { id: 'mental', name: '정신', en: 'Mental Wealth', qs: ['매일 조금이라도 새로 배우거나 궁금한 걸 찾아본다', '내 삶이 어디로 가는지 한 문장으로 말할 수 있다', '혼자 생각을 정리하는 조용한 시간이 있다', '작년보다 내가 자랐다고 느낀다'],
+    tips: ['하루 10분 일기 또는 오늘의 한 줄', '이번 달 책 한 권 끝까지 읽기', '산책하며 생각 정리하는 시간 만들기', '배우고 싶은 것 하나 시작하기'] },
+  { id: 'physical', name: '신체', en: 'Physical Wealth', qs: ['일주일에 세 번 이상 몸을 움직인다', '대체로 7시간 이상 잔다', '먹는 것을 내가 잘 조절하고 있다', '아침에 일어나면 몸이 가볍다'],
+    tips: ['주 3회 30분 걷기', '자기 1시간 전 화면 끄기', '간헐적 단식 16:8 일주일 해 보기', '물 하루 2L 마시기'] },
+  { id: 'financial', name: '재정', en: 'Financial Wealth', qs: ['버는 것보다 적게 쓴다', '몇 달은 버틸 비상금이 있다', '돈 걱정 때문에 잠을 설치지 않는다', "나에게 '이만하면 충분하다'의 기준이 있다"],
+    tips: ['이번 달 무소비 15일 도전', '고정 지출 하나 해지하기', '월급날 자동 저축 금액 올리기', "내 '충분함'의 금액 적어 보기"] },
+];
+const WID = WEALTH.map((w) => w.id);
+const ANS = [['아니다', 0], ['가끔', 1], ['그렇다', 2]];
+
+/* ── 저장 ── */
+function load() {
+  let s;
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+  if (!s.checks || typeof s.checks !== 'object') s.checks = {};
+  s.actions = Array.isArray(s.actions) ? s.actions.filter((a) => a && a.name && WID.includes(a.w)) : [];
+  s.actions.forEach((a) => { a.id ||= uid(); if (!a.done || typeof a.done !== 'object') a.done = {}; });
+  if (!s.nospend || typeof s.nospend !== 'object') s.nospend = {};
+  for (const [k, v] of Object.entries(s.nospend)) if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !['n', 's'].includes(v)) delete s.nospend[k];
+  s.nsGoal = Math.max(1, Math.min(31, parseInt(s.nsGoal, 10) || 15));
+  s.dailyAvg = Math.max(0, parseFloat(s.dailyAvg) || 0);
+  if (typeof s.rules !== 'string') s.rules = '';
+  return s;
+}
+let state = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} document.dispatchEvent(new Event('lifegame:changed')); };
+let wMonth = monthOf(today()), nMonth = monthOf(today());
+
+/* ── 점수 ── */
+// 한 부의 점수: 문장 4개 × (0·1·2) → 0–10, 아직 답이 없으면 null
+function score(m, wid) {
+  const a = state.checks[m]?.[wid];
+  if (!Array.isArray(a) || a.every((v) => v == null)) return null;
+  return Math.round(a.reduce((s, v) => s + (v || 0), 0) / 8 * 100) / 10;
+}
+const scoresOf = (m) => Object.fromEntries(WID.map((w) => [w, score(m, w)]));
+function weakest(m) {
+  const sc = scoresOf(m), set = WID.filter((w) => sc[w] != null);
+  if (set.length < WID.length) return null;
+  return set.reduce((a, b) => (sc[b] < sc[a] ? b : a));
+}
+const fmt = (v) => (v == null ? '–' : Number.isInteger(v) ? String(v) : v.toFixed(1));
+const wName = (id) => WEALTH.find((w) => w.id === id).name;
+
+/* ── 무소비 계산 ── */
+function nsMonth(m) {
+  const days = Object.entries(state.nospend).filter(([k]) => k.startsWith(m));
+  return { n: days.filter(([, v]) => v === 'n').length, s: days.filter(([, v]) => v === 's').length };
+}
+function nsStreak() {
+  const keys = Object.keys(state.nospend).filter((k) => state.nospend[k] === 'n').sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of keys) { run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+  const t = today();
+  const cur = prev && (prev === t || prev === addDays(t, -1)) ? run : 0;
+  return { cur, best, total: keys.length };
+}
+
+/* ── 위 요약 ── */
+function renderStats() {
+  const m = monthOf(today()), sc = scoresOf(m);
+  const set = WID.filter((w) => sc[w] != null);
+  const total = set.reduce((s, w) => s + sc[w], 0);
+  const wk = weakest(m), ns = nsMonth(m), st = nsStreak();
+  $('wlStats').innerHTML = `
+    <div class="stat"><div class="k">이번 달 부</div><div class="v">${set.length ? `${fmt(Math.round(total * 10) / 10)} / 50` : '점검 전'}</div><div class="s">${set.length === 5 ? '다섯 가지 모두 점검' : `${set.length}/5 점검`}</div></div>
+    <div class="stat"><div class="k">채울 곳</div><div class="v">${wk ? `${wName(wk)}의 부` : '–'}</div><div class="s">${wk ? `${fmt(sc[wk])}점 · 가장 낮아요` : '다섯 가지를 모두 점검하면 보여요'}</div></div>
+    <div class="stat"><div class="k">이번 달 무소비</div><div class="v">${ns.n}일</div><div class="s">목표 ${state.nsGoal}일</div></div>
+    <div class="stat"><div class="k">무소비 연속</div><div class="v">${st.cur}일</div><div class="s">최고 ${st.best}일</div></div>`;
+}
+
+/* ── 레이더 ── */
+function renderRadar() {
+  const cx = 160, cy = 160, R = 120;
+  const pt = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + R * (v / 10) * Math.cos(a), cy + R * (v / 10) * Math.sin(a)]; };
+  let g = '';
+  [2, 4, 6, 8, 10].forEach((v) => { g += `<polygon class="rg" points="${WID.map((_, i) => pt(i, v).join(',')).join(' ')}"/>`; });
+  WID.forEach((_, i) => { const [x, y] = pt(i, 10); g += `<line class="ra" x1="${cx}" y1="${cy}" x2="${x}" y2="${y}"/>`; });
+  const cur = scoresOf(wMonth), prev = scoresOf(shiftMonth(wMonth, -1));
+  const hasPrev = WID.some((w) => prev[w] != null);
+  if (hasPrev) g += `<polygon class="prev" points="${WID.map((w, i) => pt(i, prev[w] ?? 0).join(',')).join(' ')}"/>`;
+  if (WID.some((w) => cur[w] != null)) {
+    g += `<polygon class="cur" points="${WID.map((w, i) => pt(i, cur[w] ?? 0).join(',')).join(' ')}"/>`;
+    WID.forEach((w, i) => { if (cur[w] != null) { const [x, y] = pt(i, cur[w]); g += `<circle class="vx" r="4.5" cx="${x}" cy="${y}"><title>${wName(w)} ${fmt(cur[w])}점${prev[w] != null ? ` (지난 달 ${fmt(prev[w])})` : ''}</title></circle>`; } });
+  }
+  WEALTH.forEach((w, i) => {
+    const [x, y] = pt(i, 12.6);
+    const anchor = Math.abs(x - cx) < 10 ? 'middle' : x > cx ? 'start' : 'end';
+    g += `<text class="lab" x="${x}" y="${y}" text-anchor="${anchor}">${w.name}</text><text class="num" x="${x}" y="${y + 16}" text-anchor="${anchor}">${fmt(cur[w.id])}${prev[w.id] != null ? ` · 전 ${fmt(prev[w.id])}` : ''}</text>`;
+  });
+  $('radar').innerHTML = g;
+  $('legPrev').hidden = !hasPrev;
+}
+
+/* ── 점검 카드 ── */
+function renderCheck() {
+  $('mLabel').textContent = mLabel(wMonth);
+  $('mNext').disabled = wMonth >= monthOf(today());
+  const sc = scoresOf(wMonth), wk = weakest(wMonth);
+  $('wlSum').innerHTML = WEALTH.map((w) => `<div class="wl-row${w.id === wk ? ' weak' : ''}${sc[w.id] == null ? ' unset' : ''}">
+    <span class="nm">${w.name}의 부</span><span class="bar"><i style="width:${(sc[w.id] || 0) * 10}%"></i></span><span class="sc">${fmt(sc[w.id])}</span></div>`).join('')
+    + `<p class="hint" style="margin-top:4px">${wk ? `이번 달은 <b style="color:var(--clay)">${wName(wk)}의 부</b>를 채워 볼 차례예요.` : '아래 문장에 답하면 점수가 채워져요.'}</p>`;
+  const ans = state.checks[wMonth] || {};
+  $('wlCards').innerHTML = WEALTH.map((w) => `<div class="wl-card${w.id === wk ? ' weak' : ''}">
+    <h3><span>${w.name}의 부${w.id === wk ? '<span class="wl-weak-tag">채울 곳</span>' : ''}</span><small>${fmt(sc[w.id])} / 10</small></h3>
+    <p class="en">${w.en}</p>
+    ${w.qs.map((q, qi) => `<div class="wl-q"><span>${esc(q)}</span><div class="seg" role="group" aria-label="${esc(q)}">${ANS.map(([l, v]) => `<button type="button" data-w="${w.id}" data-q="${qi}" data-v="${v}" aria-pressed="${ans[w.id]?.[qi] === v}">${l}</button>`).join('')}</div></div>`).join('')}
+  </div>`).join('');
+  renderRadar();
+}
+$('wlCards').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-v]'); if (!b) return;
+  const m = (state.checks[wMonth] ||= {});
+  const a = (m[b.dataset.w] ||= [null, null, null, null]);
+  const v = +b.dataset.v;
+  a[+b.dataset.q] = a[+b.dataset.q] === v ? null : v;
+  save(); renderAll();
+});
+$('mPrev').addEventListener('click', () => { wMonth = shiftMonth(wMonth, -1); renderAll(); });
+$('mNext').addEventListener('click', () => { if (wMonth < monthOf(today())) { wMonth = shiftMonth(wMonth, 1); renderAll(); } });
+
+/* ── 메꾸기 행동 ── */
+function renderActs() {
+  const m = monthOf(today()), wk = weakest(m);
+  const order = (a) => (a.w === wk ? 0 : 1);
+  const list = state.actions.slice().sort((a, b) => order(a) - order(b) || WID.indexOf(a.w) - WID.indexOf(b.w));
+  $('actList').innerHTML = list.length ? list.map((a) => {
+    const done = !!a.done[m];
+    return `<li class="goal${done ? ' done' : ''}"><button class="chk" type="button" data-a="${a.id}" aria-label="${done ? '체크 취소' : '이번 달 해냄'}"></button>
+      <div style="flex:1;min-width:0"><div class="gtitle">${esc(a.name)}</div>${Object.keys(a.done).length ? `<div class="gmeta">지금까지 ${Object.keys(a.done).length}달 해냄</div>` : ''}</div>
+      <span class="tag"${a.w === wk ? ' style="color:var(--clay);border-color:var(--clay)"' : ''}>${wName(a.w)}</span>
+      <button class="del" type="button" data-del="${a.id}" aria-label="지우기">×</button></li>`;
+  }).join('') : '<li class="goal"><span class="gmeta">아직 행동이 없어요. 아래 추천을 눌러 바로 넣을 수도 있어요.</span></li>';
+  $('actW').innerHTML = WEALTH.map((w) => `<option value="${w.id}">${w.name}의 부</option>`).join('');
+  if (wk) $('actW').value = wk;
+  const tw = wk || WEALTH.map((w) => w.id).find((id) => score(m, id) == null) || 'time';
+  const have = new Set(state.actions.map((a) => a.name));
+  const tips = WEALTH.find((w) => w.id === tw).tips.filter((t) => !have.has(t));
+  $('chips').innerHTML = tips.length ? `<span class="hint" style="margin:0 4px 0 0;align-self:center">${wName(tw)}의 부 추천</span>` + tips.map((t) => `<button type="button" data-tip="${esc(t)}" data-tw="${tw}">+ ${esc(t)}</button>`).join('') : '';
+}
+$('actList').addEventListener('click', (e) => {
+  const m = monthOf(today());
+  const c = e.target.closest('[data-a]');
+  if (c) { const a = state.actions.find((x) => x.id === c.dataset.a); if (a) { if (a.done[m]) delete a.done[m]; else a.done[m] = today(); save(); renderAll(); } return; }
+  const d = e.target.closest('[data-del]');
+  if (d && confirm('이 행동을 지울까요?')) { state.actions = state.actions.filter((x) => x.id !== d.dataset.del); save(); renderAll(); }
+});
+$('actForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.actions.push({ id: uid(), w: $('actW').value, name: $('actName').value.trim(), done: {} });
+  $('actName').value = ''; save(); renderAll();
+});
+$('chips').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-tip]'); if (!b) return;
+  state.actions.push({ id: uid(), w: b.dataset.tw, name: b.dataset.tip, done: {} });
+  save(); renderAll();
+});
+
+/* ── 무소비 달력 ── */
+function renderNs() {
+  $('nLabel').textContent = mLabel(nMonth);
+  $('nNext').disabled = nMonth >= monthOf(today());
+  const first = parse(nMonth + '-01'), t = today();
+  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate();
+  let h = ['일', '월', '화', '수', '목', '금', '토'].map((d, i) => `<div class="dw${i === 0 ? ' sun' : ''}">${d}</div>`).join('');
+  for (let i = 0; i < first.getDay(); i++) h += '<div class="pad"></div>';
+  for (let d = 1; d <= last; d++) {
+    const k = `${nMonth}-${pad(d)}`, v = state.nospend[k];
+    const label = v === 'n' ? '무소비' : v === 's' ? '쓴 날' : '안 적음';
+    h += `<button type="button" data-d="${k}" class="${v || ''}${k === t ? ' today' : ''}"${k > t ? ' disabled' : ''} aria-label="${d}일 ${label}">${d}</button>`;
+  }
+  $('cal').innerHTML = h;
+  const ns = nsMonth(nMonth), st = nsStreak();
+  const isCur = nMonth === monthOf(t);
+  const passed = isCur ? parse(t).getDate() : last;
+  const left = isCur ? last - passed : 0;
+  const need = Math.max(0, state.nsGoal - ns.n);
+  const saved = state.dailyAvg ? Math.round(ns.n * state.dailyAvg) : 0;
+  const hist = [];
+  for (let i = 5; i >= 0; i--) { const m = shiftMonth(monthOf(t), -i); hist.push([m, nsMonth(m).n]); }
+  const hmax = Math.max(state.nsGoal, ...hist.map((x) => x[1]), 1);
+  $('nsSide').innerHTML = `
+    <div class="big2">${ns.n}<small> / ${state.nsGoal}일</small></div>
+    <div class="meter"><i style="width:${Math.min(100, ns.n / state.nsGoal * 100)}%"></i></div>
+    <p>${ns.n >= state.nsGoal ? '<b>목표 달성!</b> 이번 달 챌린지를 완주했어요.' : isCur ? (need <= left ? `남은 ${left}일 중 <b>${need}일</b>만 더 무소비하면 돼요.` : `남은 날이 ${left}일이라 이번 달 목표엔 닿기 어려워요.`) : '지난 달 기록이에요.'}</p>
+    <p>연속 <b>${st.cur}일</b> · 최고 <b>${st.best}일</b> · 쓴 날 ${ns.s}일</p>
+    ${saved ? `<p>아낀 돈 약 <b>${saved.toLocaleString('ko-KR')}</b></p>` : ''}
+    <label>한 달 목표 <input type="number" id="nsGoal" min="1" max="31" value="${state.nsGoal}" inputmode="numeric"></label>
+    <label>하루 평균 지출 <input type="number" id="nsAvg" min="0" step="100" value="${state.dailyAvg || ''}" placeholder="선택" inputmode="numeric"></label>
+    <div class="ns-hist" aria-label="최근 6개월 무소비 일수">${hist.map(([m, n]) => `<div class="${m === nMonth ? 'cur' : ''}" title="${mLabel(m)} ${n}일"><span>${n}</span><i style="height:${n / hmax * 48}px"></i>${parse(m + '-01').getMonth() + 1}월</div>`).join('')}</div>`;
+  $('nsGoal').onchange = (e) => { state.nsGoal = Math.max(1, Math.min(31, parseInt(e.target.value, 10) || 15)); save(); renderAll(); };
+  $('nsAvg').onchange = (e) => { state.dailyAvg = Math.max(0, parseFloat(e.target.value) || 0); save(); renderAll(); };
+  $('nsRules').value = state.rules;
+}
+$('cal').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-d]'); if (!b || b.disabled) return;
+  const k = b.dataset.d, v = state.nospend[k];
+  if (!v) state.nospend[k] = 'n'; else if (v === 'n') state.nospend[k] = 's'; else delete state.nospend[k];
+  save(); renderAll();
+});
+$('nPrev').addEventListener('click', () => { nMonth = shiftMonth(nMonth, -1); renderAll(); });
+$('nNext').addEventListener('click', () => { if (nMonth < monthOf(today())) { nMonth = shiftMonth(nMonth, 1); renderAll(); } });
+$('nsRules').addEventListener('change', () => { state.rules = $('nsRules').value.trim(); save(); });
+
+function renderAll() { renderStats(); renderCheck(); renderActs(); renderNs(); }
+renderAll();
+window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); renderAll(); } });
+})();
+</script>
+</body>
+</html>

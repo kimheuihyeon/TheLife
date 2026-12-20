@@ -10,7 +10,8 @@ const $ = (s) => document.querySelector(s) || document.createElement('div');
 const PAGE = document.body.dataset.page || 'life';
 const PAGE_URL = { life: '../life/life.html', today: '../today/today.html', mandala: '../mandala/mandala.html',
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
-  wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html' };
+  wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
+  body: '../body/body.html', wealth: '../wealth/wealth.html' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 날짜 유틸 ----------
@@ -313,7 +314,7 @@ function normalize() {
   if (!['day', 'week', 'month', 'year'].includes(state.unit)) state.unit = 'week';
   if (!state.travel || typeof state.travel !== 'object') state.travel = {};
   for (const k of ['countries', 'regions', 'totals']) if (!state.travel[k] || typeof state.travel[k] !== 'object') state.travel[k] = {};
-  if (!['life', 'today', 'mandala', 'travel', 'inv', 'trophy', 'home'].includes(state.tab)) state.tab = 'life';
+  if (!['life', 'today', 'mandala', 'plan', 'body', 'wealth', 'travel', 'inv', 'trophy', 'wardrobe', 'home'].includes(state.tab)) state.tab = 'life';
 }
 normalize();
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} };
@@ -406,6 +407,34 @@ function computeCtx() {
     sk: skillStats(events, t),
     tv: travelStats(),
     itemXp, inv: inventoryStats(itemXp),
+    ext: extStats(),
+  };
+}
+
+// 몸·부 탭이 따로 저장하는 기록에서 트로피용 숫자만 읽음
+function extStats() {
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } };
+  const run = (keys) => { let best = 0, r = 0, prev = null; keys.forEach((k) => { r = prev && keyOf(addDays(new Date(prev + 'T00:00'), 1)) === k ? r + 1 : 1; best = Math.max(best, r); prev = k; }); return best; };
+  const b = read('lifegame.body.v1'), w = read('lifegame.wealth.v1');
+  const fasts = (Array.isArray(b.fasts) ? b.fasts : []).filter((f) => f && f.start && f.end);
+  const hrs = (f) => (new Date(f.end) - new Date(f.start)) / 36e5;
+  const hit = fasts.filter((f) => hrs(f) >= (f.goalH || 16) - 1 / 60);
+  const fastDays = [...new Set(hit.map((f) => keyOf(new Date(f.end))))].sort();
+  const wk = Object.keys(b.weights || {}).sort();
+  const lastW = wk.length ? b.weights[wk[wk.length - 1]] : null;
+  const ns = Object.keys(w.nospend || {}).filter((k) => w.nospend[k] === 'n').sort();
+  const nsByMonth = {}; ns.forEach((k) => { nsByMonth[k.slice(0, 7)] = (nsByMonth[k.slice(0, 7)] || 0) + 1; });
+  const goal = w.nsGoal || 15;
+  const checks = w.checks || {};
+  const wScore = (m, id) => { const a = (m || {})[id]; return Array.isArray(a) && a.some((v) => v != null) ? a.reduce((s, v) => s + (v || 0), 0) / 8 * 10 : null; };
+  const WIDS = ['time', 'social', 'mental', 'physical', 'financial'];
+  const fullMonths = Object.values(checks).filter((m) => WIDS.every((id) => wScore(m, id) != null));
+  const acts = (Array.isArray(w.actions) ? w.actions : []).reduce((s, a) => s + Object.keys(a.done || {}).length, 0);
+  return {
+    fastN: fasts.length, fastHit: hit.length, fastStreak: run(fastDays), fastMax: Math.max(0, ...fasts.map(hrs)),
+    wDays: wk.length, wTarget: lastW != null && b.targetKg > 0 && wk.length >= 2 && (b.weights[wk[0]] > b.targetKg ? lastW <= b.targetKg : lastW >= b.targetKg) ? 1 : 0,
+    nsDays: ns.length, nsStreak: run(ns), nsGoalMonths: Object.values(nsByMonth).filter((n) => n >= goal).length,
+    wealthMonths: fullMonths.length, wealthBal: fullMonths.some((m) => WIDS.every((id) => wScore(m, id) >= 7)) ? 1 : 0, wealthActs: acts,
   };
 }
 
@@ -517,11 +546,31 @@ function buildTrophies() {
     { id: 'a-bal', group: 'life', tier: 'plat', name: '일곱 축의 균형', desc: '한 달에 모든 축 7점 이상', check: (c) => [c.balanced, 1] },
     { id: 'l-pause', group: 'life', tier: 'bronze', name: '첫 쉼표', desc: '인생의 쉼표 한 줄 남기기', check: (c) => [c.pausesN, 1] },
     { id: 'l-balance', group: 'life', tier: 'plat', name: '균형 잡힌 삶', desc: '모든 능력치 Lv 10', check: (c) => [c.minLevel, 10] },
+    { id: 'f-1', group: 'body', tier: 'bronze', name: '첫 공복', desc: '목표 시간 단식 처음 달성', check: (c) => [c.ext.fastHit, 1] },
+    { id: 'f-s7', group: 'body', tier: 'silver', name: '단식 일주일', desc: '단식 목표 7일 연속', check: (c) => [c.ext.fastStreak, 7] },
+    { id: 'f-s30', group: 'body', tier: 'gold', name: '단식 한 달', desc: '단식 목표 30일 연속', check: (c) => [c.ext.fastStreak, 30] },
+    { id: 'f-s100', group: 'body', tier: 'plat', name: '단식 백일', desc: '단식 목표 100일 연속', check: (c) => [c.ext.fastStreak, 100] },
+    { id: 'f-n100', group: 'body', tier: 'gold', name: '백 번의 공복', desc: '목표 단식 100번', check: (c) => [c.ext.fastHit, 100] },
+    { id: 'f-18', group: 'body', tier: 'silver', name: '18시간', desc: '한 번에 18시간 단식', check: (c) => [Math.floor(c.ext.fastMax), 18] },
+    { id: 'f-24', group: 'body', tier: 'gold', name: '하루 공복', desc: '한 번에 24시간 단식', check: (c) => [Math.floor(c.ext.fastMax), 24] },
+    { id: 'w-7', group: 'body', tier: 'bronze', name: '체중계 친구', desc: '체중 7일 기록', check: (c) => [c.ext.wDays, 7] },
+    { id: 'w-100', group: 'body', tier: 'silver', name: '백 일의 체중', desc: '체중 100일 기록', check: (c) => [c.ext.wDays, 100] },
+    { id: 'w-goal', group: 'body', tier: 'gold', name: '목표 체중', desc: '목표 체중 도달', check: (c) => [c.ext.wTarget, 1] },
+    { id: 'n-1', group: 'wealth', tier: 'bronze', name: '지갑 닫은 날', desc: '무소비 1일', check: (c) => [c.ext.nsDays, 1] },
+    { id: 'n-s3', group: 'wealth', tier: 'bronze', name: '사흘의 절제', desc: '무소비 3일 연속', check: (c) => [c.ext.nsStreak, 3] },
+    { id: 'n-s7', group: 'wealth', tier: 'silver', name: '무소비 일주일', desc: '무소비 7일 연속', check: (c) => [c.ext.nsStreak, 7] },
+    { id: 'n-m1', group: 'wealth', tier: 'gold', name: '챌린지 완주', desc: '한 달 무소비 목표 달성', check: (c) => [c.ext.nsGoalMonths, 1] },
+    { id: 'n-m6', group: 'wealth', tier: 'plat', name: '여섯 번의 완주', desc: '무소비 목표 달성 6개월', check: (c) => [c.ext.nsGoalMonths, 6] },
+    { id: 'n-100', group: 'wealth', tier: 'gold', name: '백 일의 무소비', desc: '무소비 100일', check: (c) => [c.ext.nsDays, 100] },
+    { id: 'wl-1', group: 'wealth', tier: 'bronze', name: '다섯 가지 부', desc: '다섯 가지 부 처음 점검', check: (c) => [c.ext.wealthMonths, 1] },
+    { id: 'wl-12', group: 'wealth', tier: 'gold', name: '부의 일 년', desc: '다섯 가지 부 12개월 점검', check: (c) => [c.ext.wealthMonths, 12] },
+    { id: 'wl-a10', group: 'wealth', tier: 'silver', name: '채우는 사람', desc: '메꾸기 행동 10번 해냄', check: (c) => [c.ext.wealthActs, 10] },
+    { id: 'wl-bal', group: 'wealth', tier: 'plat', name: '진짜 부자', desc: '한 달에 다섯 가지 부 모두 7점 이상', check: (c) => [c.ext.wealthBal, 1] },
   );
   GROUPS = [
     ...STATS.map((s) => ({ id: s.id, name: s.name, stat: true })),
     ...(state.skillTree || []).filter((c) => c.subs.length && STATS.some((s) => s.id === c.stat)).map((c) => ({ id: `sk-${c.id}`, name: `${statName(c.stat)} · ${c.name}`, skcat: c.id })),
-    { id: 'habit', name: '습관' }, { id: 'mandala', name: '만다라트' }, { id: 'travel', name: '여행' }, { id: 'inv', name: '소지품' }, { id: 'life', name: '인생' },
+    { id: 'habit', name: '습관' }, { id: 'mandala', name: '만다라트' }, { id: 'travel', name: '여행' }, { id: 'inv', name: '소지품' }, { id: 'body', name: '단식·몸' }, { id: 'wealth', name: '부·무소비' }, { id: 'life', name: '인생' },
   ];
 }
 function cupSVG(tier, got) {
@@ -2048,6 +2097,8 @@ refresh(synced);
 const backupNotice = LifeGameBackup.takeNotice();
 if (backupNotice) toast(`<span>${esc(backupNotice)}</span>`);
 window.addEventListener('hashchange', () => { if (syncFromHash()) { setTab('mandala'); refresh(); } });
+// 몸·부 같은 탭이 자기 기록을 바꾸면 트로피를 바로 다시 계산
+document.addEventListener('lifegame:changed', () => refresh(true));
 
 let lastWidth = 0, lastDay = todayStr();
 new ResizeObserver(() => {
