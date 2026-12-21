@@ -11,7 +11,8 @@ const PAGE = document.body.dataset.page || 'life';
 const PAGE_URL = { life: '../life/life.html', today: '../today/today.html', mandala: '../mandala/mandala.html',
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
-  body: '../body/body.html', wealth: '../wealth/wealth.html' };
+  body: '../body/body.html', wealth: '../wealth/wealth.html',
+  family: '../family/family.html' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 날짜 유틸 ----------

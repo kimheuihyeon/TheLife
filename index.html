@@ -13,7 +13,7 @@
 (function () {
   var PAGES = { life: 'life/life.html', today: 'today/today.html', mandala: 'mandala/mandala.html',
     travel: 'travel/travel.html', inv: 'inventory/inventory.html', trophy: 'trophy/trophy.html', wardrobe: 'wardrobe/wardrobe.html', home: 'home/home.html', plan: 'plan/plan.html',
-    body: 'body/body.html', wealth: 'wealth/wealth.html' };
+    body: 'body/body.html', wealth: 'wealth/wealth.html',family: 'family/family.html' };
   var tab = 'life';
   try { var st = JSON.parse(localStorage.getItem('lifegame.web.v1') || '{}'); if (PAGES[st.tab]) tab = st.tab; } catch (e) {}
   var q = new URLSearchParams(location.search);

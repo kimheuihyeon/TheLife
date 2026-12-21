@@ -12,6 +12,7 @@ const TABS = [
   ['inv', '소지품', '../inventory/inventory.html'],
   ['wardrobe', '옷장', '../wardrobe/wardrobe.html'],
   ['home', '집', '../home/home.html'],
+  ['family', '가족', '../family/family.html'],
   ['trophy', '트로피', '../trophy/trophy.html'],
 ];
 

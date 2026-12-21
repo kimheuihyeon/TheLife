@@ -11,6 +11,7 @@ window.LifeGameBackup = (() => {
     'lifegame.plan.v1',      // 로드맵 (프로젝트, 할 일, 마일스톤)
     'lifegame.body.v1',      // 몸 (간헐적 단식, 체중)
     'lifegame.wealth.v1',    // 부 (다섯 가지 부 점검, 메꾸기 행동, 무소비 챌린지)
+    'lifegame.family.v1',    // 가족 (까루 쓰다듬기 기록, 털색)
   ];
   // IndexedDB에 저장되는 사진
   const IMAGE_DBS = [

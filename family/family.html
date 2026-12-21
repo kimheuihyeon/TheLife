@@ -1,0 +1,629 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 가족</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+<style>
+/* 가족(까루봇) 탭 전용 — 큰 글씨, 버튼은 적게 */
+.fm-stage { position: relative; margin: 0 -20px; height: min(68vh, 560px); min-height: 340px; touch-action: none; user-select: none; -webkit-user-select: none; }
+.fm-stage canvas { display: block; width: 100%; height: 100%; outline: none; }
+.fm-stage.grab canvas { cursor: grab; }
+.fm-stage.petting canvas { cursor: grabbing; }
+.fm-loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 15px; text-align: center; padding: 20px; }
+.fm-say { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); max-width: 88%;
+  background: var(--bg); color: var(--ink); border: 1px solid var(--line); border-radius: 999px;
+  padding: 8px 18px; font-size: 17px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  box-shadow: 0 2px 10px rgba(0,0,0,.06); transition: opacity .3s; pointer-events: none; }
+.fm-say[hidden] { display: block; opacity: 0; }
+.fm-view { position: absolute; right: 20px; bottom: 16px; }
+.fm-hearts { display: flex; gap: 6px; align-items: center; justify-content: center; margin: 18px 0 6px; font-size: 26px; line-height: 1; }
+.fm-hearts i { font-style: normal; color: var(--line); transition: color .3s, transform .3s; }
+.fm-hearts i.on { color: var(--clay); transform: scale(1.08); }
+.fm-mood { text-align: center; font-family: var(--serif); font-size: 22px; margin: 0 0 28px; }
+.fm-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin: 22px 0 0; }
+.fm-bar .lbl2 { font-size: 15px; color: var(--muted); }
+.fm-bar .seg button { font-size: 15px; padding: 8px 14px; }
+.fm-bar .seg { flex-wrap: wrap; border-radius: 22px; max-width: 100%; }
+.fm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
+#fmStats .v { font-size: 26px; }
+@media (max-width: 560px) { .fm-say { font-size: 15px; } }
+</style>
+</head>
+<body data-page="family">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 가족(까루봇): 이 탭의 화면은 이 파일에서만 관리해요. 데이터는 lifegame.family.v1 -->
+  <section class="panel" id="tab-family">
+    <h2 class="first" id="fmTitle">우리 집</h2>
+    <p class="sub" id="fmSub">끌어서 집을 돌려 보고, 강아지를 손가락으로 쓰다듬어 주세요.</p>
+
+    <div class="fm-stage" id="stage">
+      <div class="fm-loading" id="loading">집을 짓는 중…</div>
+      <div class="fm-say" id="say" hidden></div>
+      <button class="btn ghost small fm-view" type="button" id="viewBtn" hidden></button>
+    </div>
+
+    <div class="fm-hearts" id="hearts" aria-hidden="true"></div>
+    <p class="fm-mood" id="mood" aria-live="polite"></p>
+
+    <div class="stats" id="fmStats"></div>
+
+    <div class="fm-bar">
+      <span class="lbl2">털색</span>
+      <div class="seg" role="group" aria-label="털색" id="furSeg"></div>
+    </div>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ───────── 설정 — 이름은 여기서만 바꾸면 돼요 ───────── */
+const PET = '까루';
+const KEY = 'lifegame.family.v1';
+const FURS = {
+  black:   { name: '블랙',   color: '#2E2D2B', dark: '#1A1918' },
+};
+// 조사: 받침이 있으면 '이', 없으면 '가'
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1); return w + ((c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28) ? a : b); };
+const PET_I = josa(PET, '이', '가'), PET_REUL = josa(PET, '을', '를'), PET_NE = PET + '네';
+
+/* ───────── 저장 ───────── */
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, '0');
+const dayKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+function load() {
+  let s; try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { s = {}; }
+  return { fur: FURS[s.fur] ? s.fur : 'cream', pets: s.pets && typeof s.pets === 'object' ? s.pets : {}, total: +s.total || 0 };
+}
+let state = load();
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+function streak() {
+  const d = new Date(); let n = 0;
+  if (!state.pets[dayKey(d)]) d.setDate(d.getDate() - 1); // 오늘 아직이면 어제부터 셈
+  while (state.pets[dayKey(d)]) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* ───────── 화면 글자 ───────── */
+$('fmTitle').textContent = PET_NE;
+$('fmSub').textContent = `끌어서 집을 돌려 보고, ${PET_REUL} 손가락으로 쓰다듬어 주세요.`;
+let mood = 0.35; // 0–1, 쓰다듬으면 오르고 천천히 내려감
+const MOODS = [
+  [0.0, `${PET_I} 심심해해요`],
+  [0.2, `${PET_I} 쓰다듬어 주길 기다려요`],
+  [0.45, `${PET_I} 기분이 좋아요`],
+  [0.7, `${PET_I} 꼬리를 마구 흔들어요`],
+  [0.9, `${PET_I} 엄청 행복해요!`],
+];
+let lastHearts = -1, lastMood = '';
+function renderMood() {
+  const n = Math.round(mood * 5);
+  if (n !== lastHearts) { lastHearts = n; $('hearts').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < n ? 'on' : ''}">♥</i>`).join(''); }
+  const t = MOODS.filter(([v]) => mood >= v).pop()[1];
+  if (t !== lastMood) { lastMood = t; $('mood').textContent = t; }
+}
+function renderStats() {
+  const today = state.pets[dayKey()] || 0, st = streak();
+  $('fmStats').innerHTML = `
+    <div class="stat"><div class="k">오늘 쓰다듬기</div><div class="v">${today}번</div><div class="s">${today ? '고마워요' : '아직이에요'}</div></div>
+    <div class="stat"><div class="k">연속</div><div class="v">${st}일</div><div class="s">하루도 빠짐없이</div></div>
+    <div class="stat"><div class="k">지금까지</div><div class="v">${state.total.toLocaleString()}번</div><div class="s">${Object.keys(state.pets).length}일 동안</div></div>
+    <div class="stat"><div class="k">${PET}</div><div class="v">${FURS[state.fur].name}</div><div class="s">푸들 × 슈나우저</div></div>`;
+}
+function renderFurSeg() {
+  $('furSeg').innerHTML = Object.entries(FURS).map(([k, f]) =>
+    `<button type="button" data-fur="${k}" aria-pressed="${k === state.fur}"><span class="fm-sw" style="background:${f.color}"></span>${f.name}</button>`).join('');
+}
+let sayTimer = 0;
+function say(text, ms = 2200) {
+  const el = $('say'); el.textContent = text; el.hidden = false;
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => { el.hidden = true; }, ms);
+}
+renderMood(); renderStats(); renderFurSeg();
+
+/* ───────── 장면 ───────── */
+const stage = $('stage');
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+stage.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.1, 100);
+camera.position.set(6.4, 4.6, 8.6);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.9, 0.6);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.enablePan = false;
+controls.minDistance = 1.6; controls.maxDistance = 16;
+controls.maxPolarAngle = Math.PI * 0.47;
+controls.rotateSpeed = 0.7;
+
+// 빛 — 지금 시각에 따라 낮·저녁·밤
+const hemi = new THREE.HemisphereLight(0xffffff, 0x8a7a63, 1.1);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(5, 9, 6);
+sun.castShadow = true;
+sun.shadow.mapSize.set(1024, 1024);
+Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 30 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+scene.add(sun);
+const porch = new THREE.PointLight(0xffc27a, 0, 4.5, 1.6);
+porch.position.set(0.75, 1.55, 1.55);
+scene.add(porch);
+
+/* 재질 도우미 */
+const mat = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...o });
+function box(w, h, d, m, x = 0, y = 0, z = 0, parent = scene) {
+  const g = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
+  g.position.set(x, y, z); g.castShadow = g.receiveShadow = true; parent.add(g); return g;
+}
+
+/* 털 뭉치: 구에 곱슬 무늬 굴곡을 줘서 푸들 털 느낌 */
+function fluffGeo(r, curl = 0.13, detail = 5, seed = 1) {
+  let g = new THREE.IcosahedronGeometry(r, detail);
+  g.deleteAttribute('normal'); g.deleteAttribute('uv');
+  g = mergeVertices(g);
+  const p = g.attributes.position, v = new THREE.Vector3();
+  const f = 9 / r * 0.12 + 22;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const n = v.clone().normalize();
+    const a = Math.sin(n.x * f + seed) * Math.sin(n.y * f * 1.13 + seed * 2.1) * Math.sin(n.z * f * 0.91 + seed * 0.7);
+    const b = Math.sin(n.x * f * 2.3 + n.y * 3.1 + seed) * 0.35;
+    v.addScaledVector(n, r * curl * (0.55 + 0.45 * a + 0.25 * b));
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/* ───────── 섬(바닥) ───────── */
+const island = new THREE.Group(); scene.add(island);
+{
+  const grass = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.7, 0.16, 72), mat('#A9B98E', { roughness: 1 }));
+  grass.position.y = -0.08; grass.receiveShadow = true; island.add(grass);
+  const soil = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.35, 0.55, 72, 1, true), mat('#9C8366', { roughness: 1, side: THREE.DoubleSide }));
+  soil.position.y = -0.435; island.add(soil);
+  const bottom = new THREE.Mesh(new THREE.CircleGeometry(4.35, 72), mat('#8A735A'));
+  bottom.rotation.x = Math.PI / 2; bottom.position.y = -0.71; island.add(bottom);
+  // 디딤돌 길
+  const stoneM = mat('#D8D2C4', { roughness: 0.95 });
+  [[0, 1.75], [0.12, 2.35], [-0.08, 2.95], [0.1, 3.55], [-0.05, 4.1]].forEach(([x, z], i) => {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.26 - i * 0.01, 0.28, 0.05, 20), stoneM);
+    s.position.set(x, 0.02, z); s.scale.z = 0.8; s.receiveShadow = true; island.add(s);
+  });
+}
+
+/* ───────── 집 ───────── */
+const house = new THREE.Group(); scene.add(house);
+const wallM = mat('#F2EADB'), trimM = mat('#FFFFFF', { roughness: 0.6 }), roofM = mat('#B8664A', { roughness: 0.8 });
+const woodM = mat('#8B6447', { roughness: 0.7 }), stoneBaseM = mat('#CFC6B6');
+const glassM = new THREE.MeshStandardMaterial({ color: '#3B4A52', roughness: 0.15, metalness: 0.1, emissive: new THREE.Color('#FFC777'), emissiveIntensity: 0 });
+const W = 2.8, D = 2.3, H = 1.55;
+box(W + 0.2, 0.2, D + 0.2, stoneBaseM, 0, 0.1, 0, house);
+box(W, H, D, wallM, 0, 0.2 + H / 2, 0, house);
+// 지붕 (박공)
+{
+  const s = new THREE.Shape(); const hw = W / 2 + 0.28, rh = 1.15;
+  s.moveTo(-hw, 0); s.lineTo(0, rh); s.lineTo(hw, 0); s.lineTo(hw - 0.12, 0); s.lineTo(0, rh - 0.1); s.lineTo(-hw + 0.12, 0); s.closePath();
+  const roof = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: D + 0.5, bevelEnabled: false }), roofM);
+  roof.position.set(0, 0.2 + H, -(D + 0.5) / 2); roof.castShadow = roof.receiveShadow = true; house.add(roof);
+  const gs = new THREE.Shape(); gs.moveTo(-W / 2, 0); gs.lineTo(0, rh - 0.1); gs.lineTo(W / 2, 0); gs.closePath();
+  const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(gs, { depth: D, bevelEnabled: false }), wallM);
+  gable.position.set(0, 0.2 + H, -D / 2); gable.castShadow = true; house.add(gable);
+  // 박공 창 (동그라미)
+  const ow = new THREE.Mesh(new THREE.CircleGeometry(0.2, 32), glassM); ow.position.set(0, 0.2 + H + 0.42, D / 2 + 0.006); house.add(ow);
+  const or = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.035, 10, 32), trimM); or.position.copy(ow.position); house.add(or);
+}
+// 굴뚝
+box(0.32, 0.8, 0.32, mat('#A9765C'), 0.75, 0.2 + H + 0.75, -0.45, house);
+box(0.4, 0.08, 0.4, stoneBaseM, 0.75, 0.2 + H + 1.17, -0.45, house);
+// 문
+const doorZ = D / 2;
+box(0.62, 1.05, 0.06, woodM, 0, 0.2 + 0.525, doorZ + 0.02, house);
+box(0.74, 0.07, 0.08, trimM, 0, 0.2 + 1.08, doorZ + 0.03, house);
+box(0.06, 1.1, 0.08, trimM, -0.34, 0.2 + 0.55, doorZ + 0.03, house);
+box(0.06, 1.1, 0.08, trimM, 0.34, 0.2 + 0.55, doorZ + 0.03, house);
+{ const k = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), mat('#D9B26A', { metalness: 0.6, roughness: 0.3 })); k.position.set(0.2, 0.2 + 0.5, doorZ + 0.07); house.add(k); }
+// 문 위 등
+{ const l = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 10), new THREE.MeshStandardMaterial({ color: '#FFF3DA', emissive: '#FFC27A', emissiveIntensity: 0 })); l.position.set(0.5, 1.45, doorZ + 0.1); house.add(l); house.userData.lamp = l; }
+// 계단
+box(0.9, 0.1, 0.3, stoneBaseM, 0, 0.05, doorZ + 0.25, house);
+// 창문
+function windowAt(x, y, z, rotY = 0) {
+  const g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = rotY; house.add(g);
+  const gl = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.5), glassM); gl.position.z = 0.006; g.add(gl);
+  box(0.66, 0.06, 0.06, trimM, 0, 0.28, 0.02, g); box(0.72, 0.07, 0.12, trimM, 0, -0.28, 0.04, g);
+  box(0.06, 0.6, 0.06, trimM, -0.31, 0, 0.02, g); box(0.06, 0.6, 0.06, trimM, 0.31, 0, 0.02, g);
+  box(0.03, 0.5, 0.03, trimM, 0, 0, 0.02, g); box(0.56, 0.03, 0.03, trimM, 0, 0, 0.02, g);
+  // 화분
+  const pot = box(0.6, 0.1, 0.12, mat('#B8664A'), 0, -0.36, 0.1, g);
+  for (let i = 0; i < 5; i++) { const fl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), mat(['#E8A0A0', '#F2D27A', '#FFFFFF'][i % 3])); fl.position.set(-0.22 + i * 0.11, 0.07, 0); pot.add(fl); }
+}
+windowAt(-0.9, 1.05, doorZ); windowAt(0.9, 1.05, doorZ);
+windowAt(W / 2, 1.05, 0.35, Math.PI / 2); windowAt(-W / 2, 1.05, 0.35, -Math.PI / 2);
+windowAt(W / 2, 1.05, -0.65, Math.PI / 2); windowAt(-W / 2, 1.05, -0.65, -Math.PI / 2);
+// 문패
+{
+  const c = document.createElement('canvas'); c.width = 256; c.height = 80;
+  const x = c.getContext('2d'); x.fillStyle = '#FAF6EE'; x.fillRect(0, 0, 256, 80);
+  x.fillStyle = '#5A4232'; x.font = '600 44px "Pretendard Variable", "Apple SD Gothic Neo", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(PET_NE, 128, 42);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  const sign = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.156), new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }));
+  sign.position.set(0, 0.2 + 1.24, doorZ + 0.012); house.add(sign);
+}
+
+/* 나무·덤불·울타리 */
+const leafM = mat('#7E9670', { roughness: 1 }), leafM2 = mat('#93A97F', { roughness: 1 });
+function tree(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
+  const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.9, 10), woodM); t.position.y = 0.45; t.castShadow = true; g.add(t);
+  [[0, 1.15, 0, 0.5], [0.25, 0.95, 0.1, 0.35], [-0.22, 1.0, -0.05, 0.36], [0.02, 1.45, 0, 0.34]].forEach(([a, b, c, r], i) => {
+    const m = new THREE.Mesh(fluffGeo(r, 0.08, 3, i + x), i % 2 ? leafM2 : leafM); m.position.set(a, b, c); m.castShadow = m.receiveShadow = true; g.add(m);
+  });
+  return g;
+}
+tree(-3.0, -1.2, 1.15); tree(2.9, -1.9, 0.95); tree(-3.4, 1.6, 0.75);
+function bush(x, z, r = 0.3) { const m = new THREE.Mesh(fluffGeo(r, 0.1, 3, x * 7 + z), leafM2); m.position.set(x, r * 0.6, z); m.scale.y = 0.8; m.castShadow = m.receiveShadow = true; scene.add(m); }
+bush(-1.75, 1.45, 0.32); bush(1.75, 1.45, 0.28); bush(-1.6, -1.5, 0.3); bush(2.2, 0.9, 0.22);
+{
+  const fM = mat('#FBF8F1', { roughness: 0.7 });
+  for (let a = 0; a < Math.PI * 2; a += 0.16) {
+    const x = Math.cos(a) * 4.35, z = Math.sin(a) * 4.35;
+    if (z > 3.9 && Math.abs(x) < 0.75) continue; // 앞쪽 입구
+    box(0.07, 0.38, 0.07, fM, x, 0.19, z);
+  }
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(4.35, 0.022, 6, 120, Math.PI * 2 - 0.36), fM);
+  rail.rotation.x = Math.PI / 2; rail.rotation.z = Math.PI / 2 + 0.18; rail.position.y = 0.3; rail.castShadow = true; scene.add(rail);
+}
+// 밥그릇
+{
+  const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.12, 0.08, 24), mat('#D97757', { roughness: 0.5 }));
+  bowl.position.set(1.15, 0.04, 2.0); bowl.castShadow = true; scene.add(bowl);
+  const food = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.13, 0.02, 20), mat('#9A6A43')); food.position.y = 0.035; bowl.add(food);
+}
+// 공
+const ball = new THREE.Mesh(new THREE.SphereGeometry(0.09, 20, 14), mat('#E6C35C', { roughness: 0.6 }));
+ball.position.set(-1.3, 0.09, 2.6); ball.castShadow = true; scene.add(ball);
+
+// 굴뚝 연기
+const smokeM = new THREE.MeshStandardMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.5, roughness: 1 });
+const smoke = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 8), smokeM.clone()); m.userData.t = i / 6; scene.add(m); return m; });
+
+/* ───────── 까루 (푸들 × 슈나우저) ───────── */
+const furM = new THREE.MeshPhysicalMaterial({ color: FURS[state.fur].color, roughness: 0.95, sheen: 1, sheenRoughness: 0.6, sheenColor: new THREE.Color('#ffffff') });
+const furDarkM = new THREE.MeshPhysicalMaterial({ color: FURS[state.fur].dark, roughness: 0.95, sheen: 0.6, sheenRoughness: 0.7 });
+function applyFur() {
+  furM.color.set(FURS[state.fur].color); furDarkM.color.set(FURS[state.fur].dark);
+  const lum = new THREE.Color(FURS[state.fur].color).getHSL({}).l;
+  furM.sheenColor.set(lum < 0.3 ? '#6a6560' : '#ffffff');
+}
+applyFur();
+const eyeM = new THREE.MeshPhysicalMaterial({ color: '#141210', roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 });
+const noseM = new THREE.MeshPhysicalMaterial({ color: '#1B1817', roughness: 0.35, clearcoat: 0.6 });
+const tongueM = mat('#E58A8A', { roughness: 0.5 });
+
+const dog = new THREE.Group(); dog.position.set(0.6, 0, 2.3); scene.add(dog);
+const body = new THREE.Group(); dog.add(body);
+const fl = (r, m, x, y, z, sx = 1, sy = 1, sz = 1, parent = body, curl = 0.14, seed) => {
+  const o = new THREE.Mesh(fluffGeo(r, curl, 4, seed ?? (x * 13 + y * 7 + z * 3)), m);
+  o.position.set(x, y, z); o.scale.set(sx, sy, sz); o.castShadow = true; o.receiveShadow = true; parent.add(o); return o;
+};
+// 몸통·가슴·엉덩이
+fl(0.2, furM, 0, 0.42, 0, 1.0, 0.95, 1.45);
+fl(0.17, furM, 0, 0.47, 0.17, 1.05, 1.05, 1);
+fl(0.16, furM, 0, 0.45, -0.2, 1.05, 1, 1);
+// 다리 (위쪽 관절에서 흔들림)
+const legs = [];
+[[0.1, 0.18], [-0.1, 0.18], [0.1, -0.2], [-0.1, -0.2]].forEach(([x, z], i) => {
+  const hip = new THREE.Group(); hip.position.set(x, 0.38, z); body.add(hip);
+  fl(0.075, furM, 0, -0.14, 0, 1, 2.1, 1, hip, 0.16, i * 3.3);
+  fl(0.072, furM, 0, -0.32, 0.015, 1.05, 0.75, 1.2, hip, 0.18, i * 5.1); // 발 (푸들 발 털)
+  legs.push(hip);
+});
+// 꼬리 — 짧은 꼬리 끝에 방울
+const tail = new THREE.Group(); tail.position.set(0, 0.55, -0.27); body.add(tail);
+{ const st = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.035, 0.18, 8), furM); st.position.y = 0.08; st.rotation.x = -0.3; tail.add(st);
+  fl(0.075, furM, 0, 0.2, -0.04, 1, 1.1, 1, tail, 0.2, 9); }
+tail.rotation.x = -0.5;
+// 목·머리
+const neck = new THREE.Group(); neck.position.set(0, 0.6, 0.22); body.add(neck);
+fl(0.11, furM, 0, 0.02, 0, 1, 1.25, 1, neck);
+const head = new THREE.Group(); head.position.set(0, 0.2, 0.05); neck.add(head);
+fl(0.155, furM, 0, 0, 0, 1.0, 0.95, 1.0, head, 0.12, 2);
+fl(0.12, furM, 0, 0.12, -0.02, 1.05, 0.85, 1.05, head, 0.2, 4); // 정수리 털 (푸들 토프노트)
+// 주둥이 — 슈나우저처럼 각진 편, 수염은 조금만
+fl(0.085, furM, 0, -0.045, 0.12, 1.05, 0.85, 1.0, head, 0.1, 5);
+const beard = fl(0.06, furM, 0, -0.1, 0.14, 1.1, 0.7, 0.9, head, 0.22, 6);
+const nose = new THREE.Mesh(new THREE.SphereGeometry(0.032, 20, 14), noseM); nose.scale.set(1.2, 0.85, 0.9); nose.position.set(0, -0.02, 0.205); head.add(nose);
+const tongue = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), tongueM); tongue.scale.set(0.9, 0.35, 1.2); tongue.position.set(0, -0.105, 0.175); tongue.visible = false; head.add(tongue);
+// 눈 (반짝임 포함) — 쓰다듬으면 웃는 눈으로
+const eyes = [];
+[-1, 1].forEach((s) => {
+  const e = new THREE.Group(); e.position.set(s * 0.062, 0.035, 0.128); head.add(e);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.034, 20, 14), eyeM); e.add(ball);
+  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 6), new THREE.MeshBasicMaterial({ color: '#ffffff' })); hl.position.set(s * -0.006 + 0.008, 0.011, 0.026); e.add(hl);
+  fl(0.022, furM, s * 0.004, 0.05, -0.012, 1.2, 0.5, 0.7, head, 0.22, s * 11).position.add(e.position); // 눈썹 털 (살짝)
+  eyes.push(e);
+});
+// 귀 — 접힌 귀, 위쪽 관절에서 흔들림
+const ears = [];
+[-1, 1].forEach((s) => {
+  const ep = new THREE.Group(); ep.position.set(s * 0.13, 0.07, -0.01); ep.rotation.z = s * 0.25; head.add(ep);
+  fl(0.075, furM, s * 0.02, -0.09, 0, 0.7, 1.55, 0.95, ep, 0.2, s * 17);
+  ears.push(ep);
+});
+// 그림자용 받침
+dog.traverse((o) => { if (o.isMesh) o.userData.isDog = true; });
+
+/* 하트 */
+const heartTex = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#D97757'; x.beginPath();
+  x.moveTo(64, 112); x.bezierCurveTo(8, 72, 10, 22, 40, 20); x.bezierCurveTo(54, 19, 62, 30, 64, 38);
+  x.bezierCurveTo(66, 30, 74, 19, 88, 20); x.bezierCurveTo(118, 22, 120, 72, 64, 112); x.fill();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const hearts = [];
+function spawnHeart(p) {
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: heartTex, transparent: true, depthWrite: false }));
+  s.position.copy(p).add(new THREE.Vector3((Math.random() - 0.5) * 0.12, 0.05, (Math.random() - 0.5) * 0.12));
+  s.scale.setScalar(0.001); s.userData = { t: 0, vx: (Math.random() - 0.5) * 0.15 };
+  scene.add(s); hearts.push(s);
+}
+
+/* ───────── 시간대 ───────── */
+let night = 0; // 0 낮 – 1 밤
+function applyTimeOfDay() {
+  const h = new Date().getHours() + new Date().getMinutes() / 60;
+  night = h >= 19 || h < 5.5 ? 1 : h >= 17 ? (h - 17) / 2 : h < 7 ? 1 - (h - 5.5) / 1.5 : 0;
+  const dusk = Math.max(0, 1 - Math.abs(h - 17.8) / 1.3) * (h > 12 ? 1 : 0);
+  sun.color.set('#FFF1DC').lerp(new THREE.Color('#FFB37A'), dusk).lerp(new THREE.Color('#9FB4FF'), night);
+  sun.intensity = 2.2 - night * 1.75;
+  hemi.intensity = 1.1 - night * 0.6;
+  hemi.color.set('#FFFFFF').lerp(new THREE.Color('#8FA2D6'), night);
+  glassM.emissiveIntensity = night * 1.4;
+  house.userData.lamp.material.emissiveIntensity = night * 3;
+  porch.intensity = night * 2.2;
+}
+applyTimeOfDay(); setInterval(applyTimeOfDay, 60000);
+
+/* ───────── 쓰다듬기 ───────── */
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+function dogHit(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  return ray.intersectObject(dog, true)[0] || null;
+}
+let petting = false, petId = null, strokeLen = 0, lastXY = null, lastPetAt = -10, sessionPets = 0, hop = 0, pendingSave = 0;
+const petPoint = new THREE.Vector3();
+function addPet(point) {
+  const k = dayKey();
+  state.pets[k] = (state.pets[k] || 0) + 1; state.total++;
+  clearTimeout(pendingSave); pendingSave = setTimeout(() => { save(); }, 400);
+  mood = Math.min(1, mood + 0.07);
+  lastPetAt = clock.elapsedTime; sessionPets++;
+  spawnHeart(point);
+  if (sessionPets % 12 === 0) { hop = 1; say(`${PET_I} 신나서 폴짝 뛰어요!`); }
+  else if (sessionPets === 1) say(`${PET_I} 눈을 감고 좋아해요`);
+  renderMood(); renderStats();
+}
+const el = renderer.domElement;
+el.addEventListener('pointerdown', (e) => {
+  const h = dogHit(e); if (!h) return;
+  petting = true; petId = e.pointerId; strokeLen = 0; lastXY = [e.clientX, e.clientY];
+  petPoint.copy(h.point); controls.enabled = false; stage.classList.add('petting');
+  walk.active = false; walk.pause = 4;
+  addPet(h.point);
+  e.stopPropagation();
+}, { capture: true });
+el.addEventListener('pointermove', (e) => {
+  if (!petting) { stage.classList.toggle('grab', !!dogHit(e)); return; }
+  if (e.pointerId !== petId) return;
+  const dx = e.clientX - lastXY[0], dy = e.clientY - lastXY[1];
+  strokeLen += Math.hypot(dx, dy); lastXY = [e.clientX, e.clientY];
+  const h = dogHit(e); if (h) petPoint.copy(h.point);
+  lastPetAt = clock.elapsedTime;
+  if (strokeLen > 70) { strokeLen = 0; addPet(petPoint); }
+});
+const endPet = (e) => {
+  if (!petting || (e && e.pointerId !== petId)) return;
+  petting = false; controls.enabled = true; stage.classList.remove('petting'); save();
+};
+el.addEventListener('pointerup', endPet); el.addEventListener('pointercancel', endPet); el.addEventListener('lostpointercapture', endPet);
+
+/* ───────── 산책 (가만히 있으면 마당을 돌아다녀요) ───────── */
+const walk = { active: false, pause: 3, to: new THREE.Vector3(), speed: 0.45 };
+const blocked = (x, z) =>
+  (Math.abs(x) < W / 2 + 0.6 && z < D / 2 + 0.75 && z > -D / 2 - 0.6) ||        // 집과 계단
+  [[-3.0, -1.2, 0.8], [2.9, -1.9, 0.7], [-3.4, 1.6, 0.6], [-1.75, 1.45, 0.55], [1.75, 1.45, 0.5], [-1.6, -1.5, 0.5], [2.2, 0.9, 0.45], [1.15, 2.0, 0.3]]
+    .some(([a, b, r]) => Math.hypot(x - a, z - b) < r) ||                         // 나무·덤불·밥그릇
+  Math.hypot(x, z) > 3.9;                                                          // 울타리 안쪽만
+function pickSpot() {
+  const from = dog.position;
+  for (let i = 0; i < 40; i++) {
+    const x = (Math.random() - 0.5) * 7, z = 1.9 + Math.random() * 1.9; // 앞마당
+    if (blocked(x, z)) continue;
+    let ok = true;
+    for (let k = 1; k < 12 && ok; k++) { const u = k / 12; if (blocked(from.x + (x - from.x) * u, from.z + (z - from.z) * u)) ok = false; }
+    if (ok && Math.hypot(x - from.x, z - from.z) > 0.6) return walk.to.set(x, 0, z);
+  }
+  return null;
+}
+
+/* ───────── 카메라: 집 전체 ↔ 가까이 ───────── */
+let focus = 'house';
+const camGoal = { pos: null, target: null, t: 0 };
+const viewBtn = $('viewBtn');
+function setFocus(f) {
+  focus = f;
+  viewBtn.textContent = f === 'house' ? `${PET} 가까이` : '집 전체';
+  if (f === 'house') { camGoal.pos = new THREE.Vector3(6.4, 4.6, 8.6); camGoal.target = new THREE.Vector3(0, 0.9, 0.6); }
+  else {
+    const hp = new THREE.Vector3(); head.getWorldPosition(hp);
+    walk.active = false; // 가까이 볼 땐 멈춰서 바라봄
+    const dir = new THREE.Vector3(0.45, 0, 1).normalize(); // 앞마당 쪽에서 바라보기 (집 벽을 뚫지 않게)
+    camGoal.target = hp.clone().add(new THREE.Vector3(0, -0.15, 0));
+    camGoal.pos = hp.clone().addScaledVector(dir, 1.45).add(new THREE.Vector3(0, 0.3, 0));
+  }
+  camGoal.t = 1;
+}
+viewBtn.addEventListener('click', () => setFocus(focus === 'house' ? 'dog' : 'house'));
+renderer.domElement.addEventListener('dblclick', (e) => { if (dogHit(e)) setFocus('dog'); });
+
+/* ───────── 털색 ───────── */
+$('furSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fur]'); if (!b) return;
+  state.fur = b.dataset.fur; save(); applyFur(); renderFurSeg(); renderStats();
+});
+
+/* ───────── 크기 맞추기 ───────── */
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  camera.fov = w < 560 ? 44 : 34; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage); resize();
+
+/* ───────── 움직임 ───────── */
+const clock = new THREE.Clock();
+let visible = true;
+new IntersectionObserver(([en]) => { visible = en.isIntersecting; }).observe(stage);
+const tmp = new THREE.Vector3(), camLocal = new THREE.Vector3();
+let blinkT = 2 + Math.random() * 3, wagPhase = 0, lookYaw = 0, lookPitch = 0, step = 0;
+
+function animate() {
+  requestAnimationFrame(animate);
+  if (!visible || document.hidden) { clock.getDelta(); return; }
+  const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+  const sincePet = t - lastPetAt, happy = sincePet < 1.4;
+
+  // 기분은 천천히 내려감
+  mood = Math.max(0.15, mood - dt * 0.006); if (Math.random() < 0.02) renderMood();
+
+  // 산책
+  if (!petting) {
+    if (walk.active) {
+      tmp.subVectors(walk.to, dog.position); tmp.y = 0;
+      const dist = tmp.length();
+      if (dist < 0.05) { walk.active = false; walk.pause = 3 + Math.random() * 6; }
+      else {
+        const want = Math.atan2(tmp.x, tmp.z);
+        let dy = want - dog.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy));
+        dog.rotation.y += dy * Math.min(1, dt * 4);
+        if (Math.abs(dy) < 0.6) dog.position.addScaledVector(tmp.normalize(), Math.min(dist, walk.speed * dt));
+        step += dt * 11;
+      }
+    } else if ((walk.pause -= dt) <= 0 && !happy && focus === 'house') { walk.active = !!pickSpot(); if (!walk.active) walk.pause = 2; }
+  }
+  const moving = walk.active && !petting;
+  legs.forEach((l, i) => { const ph = (i === 0 || i === 3) ? 0 : Math.PI; l.rotation.x = moving ? Math.sin(step + ph) * 0.45 : l.rotation.x * 0.85; });
+  body.position.y = moving ? Math.abs(Math.sin(step)) * 0.015 : 0;
+
+  // 숨쉬기 + 폴짝
+  if (hop > 0) { hop = Math.max(0, hop - dt * 1.6); }
+  const hopY = hop > 0 ? Math.sin((1 - hop) * Math.PI) * 0.28 : 0;
+  dog.position.y = hopY;
+  body.scale.set(1, 1 + Math.sin(t * 2.4) * 0.012, 1);
+
+  // 머리: 쓰다듬으면 손 쪽으로 기울이고, 아니면 가끔 카메라를 봄
+  camLocal.copy(camera.position); dog.worldToLocal(camLocal);
+  let wantYaw = Math.atan2(camLocal.x, camLocal.z), wantPitch = -0.15;
+  wantYaw = THREE.MathUtils.clamp(wantYaw, -0.9, 0.9);
+  if (!happy && !moving) wantYaw *= (Math.sin(t * 0.35) > -0.3 ? 1 : 0) ; // 가끔 다른 데 봄
+  if (moving) { wantYaw = Math.sin(t * 1.3) * 0.15; wantPitch = 0.05; }
+  lookYaw += (wantYaw - lookYaw) * Math.min(1, dt * 3); lookPitch += (wantPitch - lookPitch) * Math.min(1, dt * 3);
+  neck.rotation.y = lookYaw * 0.5; head.rotation.y = lookYaw * 0.5;
+  head.rotation.x = -lookPitch + (happy ? 0.12 : 0);
+  head.rotation.z = happy ? Math.sin(t * 3) * 0.06 + 0.18 : head.rotation.z * 0.92;
+
+  // 눈: 깜빡임 / 웃는 눈
+  blinkT -= dt;
+  let eyeY = 1;
+  if (happy) eyeY = 0.18;
+  else if (blinkT < 0) { eyeY = 0.12; if (blinkT < -0.12) blinkT = 2 + Math.random() * 4; }
+  eyes.forEach((e) => { e.scale.y += (eyeY - e.scale.y) * Math.min(1, dt * 18); });
+  tongue.visible = happy || mood > 0.75;
+
+  // 꼬리: 기분만큼 빠르게
+  const wagSpeed = 4 + mood * 14 + (happy ? 8 : 0);
+  wagPhase += dt * wagSpeed;
+  tail.rotation.z = Math.sin(wagPhase) * (0.25 + mood * 0.5);
+  // 귀 출렁
+  ears.forEach((e, i) => { e.rotation.x = Math.sin(t * 2 + i) * 0.04 + (moving ? Math.sin(step * 2) * 0.08 : 0) + (happy ? -0.15 : 0); });
+
+  // 하트
+  for (let i = hearts.length - 1; i >= 0; i--) {
+    const s = hearts[i], u = s.userData; u.t += dt;
+    s.position.y += dt * 0.45; s.position.x += u.vx * dt;
+    const sc = Math.min(1, u.t * 6) * 0.13; s.scale.setScalar(sc);
+    s.material.opacity = Math.max(0, 1 - u.t / 1.3);
+    if (u.t > 1.3) { scene.remove(s); s.material.dispose(); hearts.splice(i, 1); }
+  }
+
+  // 연기
+  smoke.forEach((m) => {
+    m.userData.t = (m.userData.t + dt * 0.18) % 1; const k = m.userData.t;
+    m.position.set(0.75 + Math.sin(k * 5) * 0.08 + k * 0.25, 0.2 + H + 1.25 + k * 1.3, -0.45 - k * 0.1);
+    m.scale.setScalar(0.4 + k * 1.1); m.material.opacity = 0.42 * Math.sin(k * Math.PI) * (0.5 + night * 0.3);
+  });
+  ball.rotation.y += dt * 0.2;
+
+  // 카메라 이동
+  if (camGoal.t > 0 && camGoal.pos) {
+    const k = Math.min(1, dt * 3.2);
+    camera.position.lerp(camGoal.pos, k); controls.target.lerp(camGoal.target, k);
+    if (camera.position.distanceTo(camGoal.pos) < 0.02) camGoal.t = 0;
+  } else if (focus === 'dog') {
+    // 가까이 보기에서는 까루를 따라감
+    head.getWorldPosition(tmp); tmp.y -= 0.15;
+    const d = tmp.clone().sub(controls.target); controls.target.add(d.multiplyScalar(Math.min(1, dt * 2.5)));
+    camera.position.add(d);
+  }
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+$('loading').remove();
+viewBtn.hidden = false; setFocus('house'); camGoal.t = 0; camera.position.copy(camGoal.pos);
+setTimeout(() => say(`${PET_I} 반겨요. 쓰다듬어 주세요`, 2600), 600);
+animate();
+
+// 다른 브라우저 탭에서 바뀌면 반영, 자정이 지나면 오늘 숫자 갱신
+window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); applyFur(); renderFurSeg(); renderStats(); } });
+let day = dayKey(); setInterval(() => { if (dayKey() !== day) { day = dayKey(); renderStats(); } }, 60000);
+</script>
+<script>
+// 3D 라이브러리를 못 불러오면 안내
+setTimeout(() => { const l = document.getElementById('loading'); if (l) l.textContent = '3D 화면을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.'; }, 12000);
+</script>
+</body>
+</html>
