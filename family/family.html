@@ -29,6 +29,12 @@
 .fm-bar .seg { flex-wrap: wrap; border-radius: 22px; max-width: 100%; }
 .fm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
 #fmStats .v { font-size: 26px; }
+.fm-xmas { display: block; width: 100%; margin: 0 0 14px; border: 0; border-radius: 18px; cursor: pointer;
+  background: linear-gradient(90deg, #B8352E, #C9463A 50%, #2F6B4F); color: #FFF8EC; text-align: center;
+  font-family: var(--serif); font-size: clamp(20px, 4.6vw, 28px); line-height: 1.35; padding: 16px 18px 12px; }
+.fm-xmas small { display: block; font-family: var(--sans); font-size: 13px; opacity: .85; margin-top: 4px; }
+.fm-xmas:active { transform: scale(.99); }
+.fm-xmas[hidden] { display: none; }
 @media (max-width: 560px) { .fm-say { font-size: 15px; } }
 </style>
 </head>
@@ -40,6 +46,8 @@
   <section class="panel" id="tab-family">
     <h2 class="first" id="fmTitle">우리 집</h2>
     <p class="sub" id="fmSub">끌어서 집을 돌려 보고, 강아지를 손가락으로 쓰다듬어 주세요.</p>
+
+    <button class="fm-xmas" id="xmasBanner" type="button" hidden></button>
 
     <div class="fm-stage" id="stage">
       <div class="fm-loading" id="loading">집을 짓는 중…</div>
@@ -55,6 +63,10 @@
     <div class="fm-bar">
       <span class="lbl2">털색</span>
       <div class="seg" role="group" aria-label="털색" id="furSeg"></div>
+    </div>
+    <div class="fm-bar">
+      <span class="lbl2">목소리</span>
+      <button class="btn ghost small" type="button" id="soundBtn"></button>
     </div>
   </section>
 
@@ -76,6 +88,14 @@ reason = '장면을 준비하지 못했어요. 페이지를 다시 열어 주세
 /* ───────── 설정 — 이름은 여기서만 바꾸면 돼요 ───────── */
 const PET = '까루';
 const KEY = 'lifegame.family.v1';
+// 크리스마스 꾸밈: 12월 1일 ~ 1월 7일에 저절로 켜져요 (주소 끝에 ?xmas=1 / ?xmas=0 으로 확인 가능)
+const FAMILY = ['엄마', '아빠', '희애'];
+const GREET = `${FAMILY.join(' ')} 메리 크리스마스~`;
+const GREET_VOICE = `${FAMILY.join(', ')}, 메리 크리스마스!`;
+const XMAS = (() => {
+  const q = new URLSearchParams(location.search).get('xmas'); if (q === '1') return true; if (q === '0') return false;
+  const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7);
+})();
 const FURS = {
   black:   { name: '블랙',   color: '#413f40', dark: '#302e30' },
 };
@@ -93,7 +113,7 @@ function load() {
   for (const [date, count] of Object.entries(s.pets || {})) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isSafeInteger(count) && count > 0) pets[date] = count;
   }
-  return { fur: 'black', pets, total: Number.isSafeInteger(s.total) && s.total >= 0 ? s.total : 0 };
+  return { fur: 'black', pets, total: Number.isSafeInteger(s.total) && s.total >= 0 ? s.total : 0, sound: s.sound !== false };
 }
 let state = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
@@ -106,7 +126,8 @@ function streak() {
 
 /* ───────── 화면 글자 ───────── */
 $('fmTitle').textContent = PET_NE;
-$('fmSub').textContent = `끌어서 집을 돌려 보고, ${PET_REUL} 손가락으로 쓰다듬어 주세요.`;
+$('fmSub').textContent = XMAS ? `${PET_REUL} 눌러 보세요. 크리스마스 인사를 해 줘요.` : `끌어서 집을 돌려 보고, ${PET_REUL} 손가락으로 쓰다듬어 주세요.`;
+if (XMAS) { $('fmTitle').textContent = `${PET_NE} 크리스마스`; $('xmasBanner').innerHTML = `${GREET}<small>눌러서 ${PET} 목소리 듣기</small>`; $('xmasBanner').hidden = false; }
 let mood = 0.35; // 0–1, 쓰다듬으면 오르고 천천히 내려감
 const MOODS = [
   [0.0, `${PET_I} 심심해해요`],
@@ -210,7 +231,7 @@ function fluffGeo(r, curl = 0.13, detail = 5, seed = 1) {
 /* ───────── 섬(바닥) ───────── */
 const island = new THREE.Group(); scene.add(island);
 {
-  const grass = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.7, 0.16, 72), mat('#A9B98E', { roughness: 1 }));
+  const grass = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.7, 0.16, 72), mat(XMAS ? '#DCE4E8' : '#A9B98E', { roughness: 1 }));
   grass.position.y = -0.08; grass.receiveShadow = true; island.add(grass);
   const soil = new THREE.Mesh(new THREE.CylinderGeometry(4.7, 4.35, 0.55, 72, 1, true), mat('#9C8366', { roughness: 1, side: THREE.DoubleSide }));
   soil.position.y = -0.435; island.add(soil);
@@ -285,16 +306,19 @@ windowAt(W / 2, 1.05, -0.65, Math.PI / 2); windowAt(-W / 2, 1.05, -0.65, -Math.P
 
 /* 나무·덤불·울타리 */
 const leafM = mat('#7E9670', { roughness: 1 }), leafM2 = mat('#93A97F', { roughness: 1 });
+const snowM = mat('#FBFDFF', { roughness: 0.9 });
 function tree(x, z, s = 1) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); scene.add(g);
   const t = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 0.9, 10), woodM); t.position.y = 0.45; t.castShadow = true; g.add(t);
   [[0, 1.15, 0, 0.5], [0.25, 0.95, 0.1, 0.35], [-0.22, 1.0, -0.05, 0.36], [0.02, 1.45, 0, 0.34]].forEach(([a, b, c, r], i) => {
     const m = new THREE.Mesh(fluffGeo(r, 0.08, 3, i + x), i % 2 ? leafM2 : leafM); m.position.set(a, b, c); m.castShadow = m.receiveShadow = true; g.add(m);
+    if (XMAS) { const sn = new THREE.Mesh(fluffGeo(r * 0.8, 0.06, 3, i + x + 5), snowM); sn.position.set(a, b + r * 0.45, c); sn.scale.y = 0.45; g.add(sn); }
   });
   return g;
 }
 tree(-3.0, -1.2, 1.15); tree(2.9, -1.9, 0.95); tree(-3.4, 1.6, 0.75);
-function bush(x, z, r = 0.3) { const m = new THREE.Mesh(fluffGeo(r, 0.1, 3, x * 7 + z), leafM2); m.position.set(x, r * 0.6, z); m.scale.y = 0.8; m.castShadow = m.receiveShadow = true; scene.add(m); }
+function bush(x, z, r = 0.3) { const m = new THREE.Mesh(fluffGeo(r, 0.1, 3, x * 7 + z), leafM2); m.position.set(x, r * 0.6, z); m.scale.y = 0.8; m.castShadow = m.receiveShadow = true; scene.add(m);
+  if (XMAS) { const sn = new THREE.Mesh(fluffGeo(r * 0.75, 0.06, 3, x + z), snowM); sn.position.set(x, r * 0.95, z); sn.scale.y = 0.4; scene.add(sn); } }
 bush(-1.75, 1.45, 0.32); bush(1.75, 1.45, 0.28); bush(-1.6, -1.5, 0.3); bush(2.2, 0.9, 0.22);
 {
   const fM = mat('#FBF8F1', { roughness: 0.7 });
@@ -391,6 +415,113 @@ fl(.034,mat('#FFBF50'),0,-.032,.166,1,1,.42,neck,0);
 // 그림자용 받침
 dog.traverse((o) => { if (o.isMesh) o.userData.isDog = true; });
 
+/* ───────── 크리스마스 ───────── */
+const twinkles = [], flakes = { pts: null, speed: null };
+let hatTip = null, star = null;
+if (XMAS) {
+  const red = mat('#C23B33', { roughness: 0.9 }), green = mat('#2F5D46', { roughness: 0.9 }), gold = mat('#E2B54A', { roughness: 0.35, metalness: 0.5 });
+  const bulb = (color, r = 0.035) => new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8),
+    new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 1, roughness: 0.3 }));
+
+  // 까루 산타 모자
+  const hat = new THREE.Group(); hat.position.set(0, 0.17, -0.02); hat.rotation.set(-0.18, 0, 0.22); head.add(hat);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2;
+    fl(0.05, snowM, Math.cos(a) * 0.15, 0, Math.sin(a) * 0.15, 1, 0.8, 1, hat, 0.12, i); }
+  hatTip = new THREE.Group(); hatTip.position.y = 0.02; hatTip.rotation.z = 0.45; hat.add(hatTip);
+  const cone = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 28), red); cone.position.y = 0.16; cone.castShadow = true; hatTip.add(cone);
+  fl(0.055, snowM, 0, 0.33, 0, 1, 1, 1, hatTip, 0.15, 3);
+
+  // 지붕 눈
+  const hw = W / 2 + 0.28, rh = 1.15, ang = Math.atan2(rh, hw), len = Math.hypot(hw, rh) + 0.04;
+  [-1, 1].forEach((sd) => {
+    const sn = box(len, 0.07, D + 0.56, snowM, sd * hw / 2 - sd * Math.sin(ang) * 0.045, 0.2 + H + rh / 2 + Math.cos(ang) * 0.045, 0, house);
+    sn.rotation.z = -sd * ang;
+  });
+  box(0.42, 0.08, 0.42, snowM, 0.75, 0.2 + H + 1.25, -0.45, house);
+
+  // 지붕 끝 전구 줄
+  const cols = ['#FF4D4D', '#FFD45C', '#4DD487', '#5CB8FF'];
+  const zf = (D + 0.5) / 2 + 0.02;
+  for (let i = 0; i <= 26; i++) {
+    const u = i / 26, x = -hw + u * 2 * hw, y = 0.2 + H + rh * (1 - Math.abs(x) / hw) - 0.04;
+    const b = bulb(cols[i % 4], 0.03); b.position.set(x, y, zf); house.add(b); twinkles.push(b);
+  }
+  // 현관 리스
+  const wreath = new THREE.Group(); wreath.position.set(0, 0.2 + 0.78, doorZ + 0.08); house.add(wreath);
+  for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2;
+    const lf = new THREE.Mesh(fluffGeo(0.05, 0.12, 2, i), green); lf.position.set(Math.cos(a) * 0.13, Math.sin(a) * 0.13, 0); wreath.add(lf);
+    if (i % 3 === 0) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 8), red); b.position.set(Math.cos(a + 0.2) * 0.13, Math.sin(a + 0.2) * 0.13, 0.04); wreath.add(b); } }
+  [-1, 1].forEach((sd) => { const bw = new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), red); bw.scale.set(1.3, 0.8, 0.5); bw.position.set(sd * 0.05, -0.13, 0.04); bw.rotation.z = sd * 0.5; wreath.add(bw); });
+
+  // 크리스마스트리 + 선물
+  const xt = new THREE.Group(); xt.position.set(-2.35, 0, 2.45); scene.add(xt);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 10), woodM); trunk.position.y = 0.15; trunk.castShadow = true; xt.add(trunk);
+  [[0.62, 0.75, 0.62], [0.5, 0.65, 1.02], [0.36, 0.55, 1.38]].forEach(([r, h, y]) => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 32), green); c.position.y = y; c.castShadow = c.receiveShadow = true; xt.add(c);
+    const cap = new THREE.Mesh(new THREE.ConeGeometry(r * 0.55, h * 0.3, 32), snowM); cap.position.y = y + h * 0.36; xt.add(cap);
+  });
+  for (let i = 0; i < 34; i++) {
+    const y = 0.4 + Math.random() * 1.15, r = 0.62 * (1 - (y - 0.3) / 1.5) + 0.02, a = Math.random() * Math.PI * 2;
+    const b = i % 3 ? bulb(cols[i % 4], 0.032) : new THREE.Mesh(new THREE.SphereGeometry(0.045, 12, 8), i % 2 ? red : gold);
+    b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); xt.add(b); if (i % 3) twinkles.push(b);
+  }
+  // 별
+  { const sh = new THREE.Shape();
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, r = i % 2 ? 0.06 : 0.14; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    star = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.04, bevelEnabled: false }),
+      new THREE.MeshStandardMaterial({ color: '#FFD45C', emissive: '#FFC233', emissiveIntensity: 1.2, metalness: 0.3, roughness: 0.3 }));
+    star.position.set(0, 1.78, -0.02); xt.add(star); }
+  [[0.5, 0.28, '#C23B33', '#F4E3B5', 0.24], [0.3, -0.42, '#2F6B4F', '#E2B54A', 0.2], [-0.25, 0.52, '#E2B54A', '#C23B33', 0.18], [0.62, -0.05, '#F4EEE2', '#C23B33', 0.16]]
+    .forEach(([x, z, c, rb, s]) => {
+      const g = box(s, s * 0.8, s, mat(c, { roughness: 0.7 }), x, s * 0.4, z, xt); g.rotation.y = x * 2;
+      box(s + 0.01, s * 0.8 + 0.01, s * 0.18, mat(rb), 0, 0, 0, g); box(s * 0.18, s * 0.8 + 0.01, s + 0.01, mat(rb), 0, 0, 0, g);
+    });
+
+  // 내리는 눈
+  const N = 600, pos = new Float32Array(N * 3); flakes.speed = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * 5;
+    pos[i * 3] = Math.cos(a) * r; pos[i * 3 + 1] = Math.random() * 6; pos[i * 3 + 2] = Math.sin(a) * r; flakes.speed[i] = 0.25 + Math.random() * 0.35; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const c = document.createElement('canvas'); c.width = c.height = 32; const x = c.getContext('2d');
+  const gr = x.createRadialGradient(16, 16, 0, 16, 16, 16); gr.addColorStop(0, '#FFFFFF'); gr.addColorStop(0.55, '#FFFFFF'); gr.addColorStop(0.75, '#B9C6D3'); gr.addColorStop(1, 'rgba(185,198,211,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 32, 32);
+  const tex = new THREE.CanvasTexture(c);
+  flakes.pts = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.07, map: tex, transparent: true, depthWrite: false }));
+  scene.add(flakes.pts);
+}
+
+/* ───────── 목소리 (브라우저 음성 합성 — 외부 서버 없음) ───────── */
+const canSpeak = 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
+let koVoice = null;
+function pickVoice() {
+  const vs = speechSynthesis.getVoices().filter((v) => /^ko/i.test(v.lang));
+  koVoice = vs.find((v) => /Yuna|유나|Sora|Google/i.test(v.name)) || vs[0] || null;
+}
+if (canSpeak) { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }
+const LINES = XMAS ? [GREET_VOICE, `멍멍! ${GREET_VOICE}`, `선물 고마워요! 메리 크리스마스!`, `사랑해요! 메리 크리스마스!`]
+                   : [`멍멍! 쓰다듬어 줘서 고마워요!`, `사랑해요!`];
+let speakN = 0, lastSpeak = -10;
+function speak(force = false) {
+  const text = speakN === 0 ? LINES[0] : LINES[speakN % LINES.length];
+  if (XMAS) say(speakN % LINES.length === 0 ? GREET : text.replace(/!$/, '~'), 3200);
+  if (!state.sound || !canSpeak) { speakN++; return; }
+  const now = performance.now() / 1000;
+  if (!force && (speechSynthesis.speaking || now - lastSpeak < 2.5)) return;
+  lastSpeak = now; speakN++;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; try { if (koVoice) u.voice = koVoice; } catch (e) {} u.pitch = 1.6; u.rate = 1.02; u.volume = 1;
+  try { speechSynthesis.speak(u); } catch (e) {}
+}
+function renderSound() {
+  $('soundBtn').textContent = !canSpeak ? '이 브라우저는 음성을 지원하지 않아요' : state.sound ? '켜짐 — 끄기' : '꺼짐 — 켜기';
+  $('soundBtn').disabled = !canSpeak;
+}
+renderSound();
+$('soundBtn').addEventListener('click', () => { state.sound = !state.sound; save(); renderSound(); if (state.sound) speak(true); else if (canSpeak) speechSynthesis.cancel(); });
+$('xmasBanner').addEventListener('click', () => { hop = 1; lastPetAt = clock.elapsedTime; speak(true); });
+
+
 /* 하트 */
 const heartTex = (() => {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -466,13 +597,13 @@ const endPet = (e) => {
   if (!petting || (e && e.pointerId !== petId)) return;
   petting = false; controls.enabled = true; stage.classList.remove('petting'); save();
 };
-el.addEventListener('pointerup', endPet); el.addEventListener('pointercancel', endPet); el.addEventListener('lostpointercapture', endPet);
+el.addEventListener('pointerup', (e) => { if (petting && e.pointerId === petId) speak(); endPet(e); }); el.addEventListener('pointercancel', endPet); el.addEventListener('lostpointercapture', endPet);
 
 /* ───────── 산책 (가만히 있으면 마당을 돌아다녀요) ───────── */
 const walk = { active: false, pause: 3, to: new THREE.Vector3(), speed: 0.45 };
 const blocked = (x, z) =>
   (Math.abs(x) < W / 2 + 0.6 && z < D / 2 + 0.75 && z > -D / 2 - 0.6) ||        // 집과 계단
-  [[-3.0, -1.2, 0.8], [2.9, -1.9, 0.7], [-3.4, 1.6, 0.6], [-1.75, 1.45, 0.55], [1.75, 1.45, 0.5], [-1.6, -1.5, 0.5], [2.2, 0.9, 0.45], [1.15, 2.0, 0.3]]
+  [[-2.35, 2.45, XMAS ? 0.95 : 0], [-3.0, -1.2, 0.8], [2.9, -1.9, 0.7], [-3.4, 1.6, 0.6], [-1.75, 1.45, 0.55], [1.75, 1.45, 0.5], [-1.6, -1.5, 0.5], [2.2, 0.9, 0.45], [1.15, 2.0, 0.3]]
     .some(([a, b, r]) => Math.hypot(x - a, z - b) < r) ||                         // 나무·덤불·밥그릇
   Math.hypot(x, z) > 3.9;                                                          // 울타리 안쪽만
 function pickSpot() {
@@ -499,8 +630,8 @@ function setFocus(f) {
     const hp = new THREE.Vector3(); head.getWorldPosition(hp);
     dog.rotation.y = Math.atan2(.45,1); walk.active = false; // 가까이 볼 땐 멈춰서 바라봄
     const dir = new THREE.Vector3(0.45, 0, 1).normalize(); // 앞마당 쪽에서 바라보기 (집 벽을 뚫지 않게)
-    camGoal.target = hp.clone().add(new THREE.Vector3(0, -0.15, 0));
-    camGoal.pos = hp.clone().addScaledVector(dir, 1.85).add(new THREE.Vector3(0, 0.3, 0));
+    camGoal.target = hp.clone().add(new THREE.Vector3(0, XMAS ? -0.02 : -0.15, 0));
+    camGoal.pos = hp.clone().addScaledVector(dir, XMAS ? 2.0 : 1.85).add(new THREE.Vector3(0, XMAS ? 0.4 : 0.3, 0));
   }
   camGoal.t = 1;
 }
@@ -604,6 +735,17 @@ function animate() {
     m.scale.setScalar(0.4 + k * 1.1); m.material.opacity = 0.42 * Math.sin(k * Math.PI) * (0.5 + night * 0.3);
   });
   ball.rotation.y += dt * 0.2;
+  if (XMAS) {
+    twinkles.forEach((b, i) => { b.material.emissiveIntensity = 0.35 + night * 0.9 + (0.5 + 0.5 * Math.sin(t * 2.6 + i * 1.7)) * (0.6 + night); });
+    if (star) { star.rotation.y = Math.sin(t * 0.8) * 0.5; star.material.emissiveIntensity = 1 + night * 1.5 + Math.sin(t * 3) * 0.3; }
+    if (hatTip) hatTip.rotation.z = 0.45 + Math.sin(t * 2.2) * 0.06 + (moving ? Math.sin(step * 2) * 0.08 : 0);
+    const p = flakes.pts.geometry.attributes.position, a = p.array;
+    for (let i = 0; i < flakes.speed.length; i++) {
+      a[i * 3 + 1] -= flakes.speed[i] * dt; a[i * 3] += Math.sin(t * 0.7 + i) * dt * 0.06;
+      if (a[i * 3 + 1] < 0) a[i * 3 + 1] = 6;
+    }
+    p.needsUpdate = true;
+  }
 
   // 카메라 이동
   if (camGoal.t > 0 && camGoal.pos) {
@@ -612,7 +754,7 @@ function animate() {
     if (camera.position.distanceTo(camGoal.pos) < 0.02) camGoal.t = 0;
   } else if (focus === 'dog') {
     // 가까이 보기에서는 까루를 따라감
-    head.getWorldPosition(tmp); tmp.y -= 0.15;
+    head.getWorldPosition(tmp); tmp.y -= XMAS ? 0.02 : 0.15;
     const d = tmp.clone().sub(controls.target); controls.target.add(d.multiplyScalar(Math.min(1, dt * 2.5)));
     camera.position.add(d);
   }
@@ -622,7 +764,7 @@ function animate() {
 
 
 viewBtn.hidden = false; setFocus('house'); camGoal.t = 0; camera.position.copy(camGoal.pos);
-setTimeout(() => say(`${PET_I} 반겨요. 쓰다듬어 주세요`, 2600), 600);
+setTimeout(() => say(XMAS ? GREET : `${PET_I} 반겨요. 쓰다듬어 주세요`, 3200), 600);
 animate();
 loading.remove();
 
