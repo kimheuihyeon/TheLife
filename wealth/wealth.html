@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../shared/lifegame.css">
 <style>
-/* 부 탭 전용 — 다섯 가지 부(The 5 Types of Wealth)와 무소비 챌린지 */
+/* 부 탭 전용 — 일의 구조, 다섯 가지 부(The 5 Types of Wealth), 무소비 챌린지 */
 .wl-month { display: flex; align-items: center; gap: 6px; margin: 0 0 16px; }
 .wl-month b { font-family: var(--serif); font-weight: 400; font-size: 18px; min-width: 7.5em; text-align: center; }
 .wl-month button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font: inherit; }
@@ -89,6 +89,34 @@
 .ns-hist i { display: block; width: 100%; max-width: 26px; background: var(--ink); opacity: .75; border-radius: 4px 4px 0 0; min-height: 2px; }
 .ns-hist .cur i { background: var(--clay); opacity: 1; }
 #nsRules { width: 100%; margin-top: 14px; font-size: 14px; }
+
+/* 일의 구조 */
+.ws-top { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 28px; align-items: center; margin-bottom: 18px; }
+@media (max-width: 720px) { .ws-top { grid-template-columns: minmax(0, 1fr); } }
+.ws-map svg { width: 100%; max-width: 380px; display: block; margin: 0 auto; }
+.ws-map .node { fill: var(--surface); stroke: var(--line); }
+.ws-map .node.base { stroke: var(--muted); }
+.ws-map .nm { font-family: var(--serif); font-size: 16px; fill: var(--ink); }
+.ws-map .val { font-size: 14px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.ws-map .dl, .ws-map .cap { font-size: 11px; fill: var(--muted); }
+.ws-map .cv { font-size: 13px; fill: var(--ink); }
+.ws-map .up { stroke: var(--muted); fill: none; }
+.ws-map .ret { stroke: var(--faint); fill: none; stroke-width: 1.25; }
+.ws-map .ret.l0 { stroke-dasharray: 3 4; }
+.ws-map .ret.l2 { stroke: var(--ink); stroke-width: 2; }
+.ws-map .weak.up { stroke: var(--clay); }
+.ws-map .weak.cv { fill: var(--clay); font-weight: 600; }
+.ws-guide { border-left: 2px solid var(--clay); padding-left: 16px; }
+.ws-guide .k { font-size: 12px; color: var(--muted); }
+.ws-guide .t { font-family: var(--serif); font-size: 21px; line-height: 1.5; margin: 2px 0 8px; }
+.ws-guide p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+.ws-rules { margin: 20px 0 0; padding-left: 18px; font-size: 14px; }
+.ws-rules li { margin: 5px 0; }
+.ws-card h3 { margin-bottom: 8px; }
+.ws-card .wl-q small { display: block; color: var(--muted); font-size: 12px; }
+.ws-card .wl-q input { width: 84px; flex: none; }
+.ws-five button { min-width: 30px; padding: 4px 0 !important; }
+@media (max-width: 400px) { .ws-five button { min-width: 26px; } }
 </style>
 </head>
 <body data-page="wealth">
@@ -98,6 +126,19 @@
   <!-- 부: 이 탭의 화면은 이 파일에서만 관리해요. 데이터는 lifegame.wealth.v1 -->
   <section class="panel" id="tab-wealth">
     <div class="stats" id="wlStats"></div>
+
+    <h2>일의 구조</h2>
+    <p class="sub">돈은 맨 위의 결과예요. 건강이 시간이 되고, 시간이 가치가, 가치가 신용이, 신용이 돈이 돼요. 번 돈은 다시 아래 네 층으로 되돌려요. 한 달에 한 번 적으면 어디서 막혔는지 보여요.</p>
+    <div class="wl-month">
+      <button type="button" id="oPrev" aria-label="지난 달">‹</button>
+      <b id="oLabel"></b>
+      <button type="button" id="oNext" aria-label="다음 달">›</button>
+    </div>
+    <div class="ws-top">
+      <div class="ws-map"><svg id="wsMap" viewBox="0 0 360 464" role="img" aria-label="건강에서 돈까지 다섯 층과 되돌리기 흐름"></svg></div>
+      <div id="wsGuide"></div>
+    </div>
+    <div class="wl-cards" id="wsCards"></div>
 
     <h2>다섯 가지 부</h2>
     <p class="sub">Sahil Bloom의 『The 5 Types of Wealth』에서 말하는 시간·사회·정신·신체·재정의 부를 한 달에 한 번 점검해요. 문장마다 지금의 나에 가까운 쪽을 고르면 0–10점으로 바뀌고, 가장 낮은 부가 이번 달에 채울 곳이에요.</p>
@@ -180,6 +221,31 @@ const WEALTH = [
 const WID = WEALTH.map((w) => w.id);
 const ANS = [['아니다', 0], ['가끔', 1], ['그렇다', 2]];
 
+// 일의 구조 — 다섯 층, 위로 올라가는 전환 효율 4개, 돈을 되돌리는 길 4개 (아래층부터)
+const CONV = [
+  { id: 'youth', name: '젊음', q: '기운이 있을 때 그 시간을 온전히 쓴다', sub: '건강 → 시간 · 의식의 맑기', w: 'physical', ret: 'ROH', head: '의식을 맑게 비우기', tip: '건강이 시간으로 잘 바뀌지 않고 있어요. 붙잡힌 생각과 정보를 덜고, 돈을 건강 관리에 먼저 되돌려요.', act: '하루 30분 알림 없이 쉬거나 걷기' },
+  { id: 'skill', name: '스킬', q: '같은 시간에 더 좋은 결과를 낸다', sub: '시간 → 가치', w: 'time', ret: 'ROT', head: '시간을 스킬에 모으기', tip: '들인 시간만큼 가치가 나오지 않고 있어요. 남이 해도 되는 일은 맡기고, 생긴 시간을 한 가지 기술에 써요.', act: '반복되는 일 하나 맡기고 그 시간에 스킬 연습하기' },
+  { id: 'brand', name: '브랜드', q: '내가 한 일이 믿음으로 쌓인다', sub: '가치 → 신용 · 권위', w: 'mental', ret: 'ROI', head: '한 일을 보이게 남기기', tip: '가치를 만들어도 신용으로 덜 쌓이고 있어요. 결과를 남이 볼 수 있게 남기고, 도움이 되는 곳에 돈을 써요.', act: '이번 달 해낸 일 하나를 글로 정리해 공유하기' },
+  { id: 'virtue', name: '덕', q: '믿어 주는 사람들이 기꺼이 값을 치른다', sub: '신용 → 돈', w: 'social', ret: 'ROR', head: '먼저 나누기', tip: '쌓인 신용이 돈으로 덜 이어지고 있어요. 값을 깎아 팔기보다 먼저 나누고, 제값은 정중히 말해요.', act: '대가 없이 한 사람 돕기' },
+];
+const RET = [
+  { id: 'roh', code: 'ROH', name: '건강 관리', q: '건강에 돈을 썼다' },
+  { id: 'rot', code: 'ROT', name: '아웃소싱', q: '일을 맡겨 시간을 샀다' },
+  { id: 'roi', code: 'ROI', name: '소비·공헌', q: '가치를 키우는 데 썼다' },
+  { id: 'ror', code: 'ROR', name: '기부', q: '대가 없이 나눴다' },
+];
+const WS_NUM = [
+  { id: 'energy', q: '의식의 총량', sub: '몸과 마음의 기운, 0–10', max: 10 },
+  { id: 'stuck', q: '정보에 붙잡힌 의식', sub: '걱정·알림·뉴스에 묶인 양, 0–10', max: 10 },
+  { id: 'hours', q: '온전히 쓴 시간', sub: '일주일에 몇 시간', max: 168 },
+  { id: 'money', q: '돈의 여유', sub: '금액 대신 느낌으로, 0–10', max: 10 },
+];
+const WS_VAL = [
+  { id: 'expert', q: '전문성', sub: '남보다 깊이 아는가' }, { id: 'sure', q: '확실성', sub: '약속한 대로 해내는가' },
+  { id: 'warm', q: '친화성', sub: '함께하기 편한가' }, { id: 'ego', q: '이기심', sub: '높을수록 가치를 깎아요' },
+];
+const WS_RANGE = Object.fromEntries([...WS_NUM.map((x) => [x.id, [0, x.max]]), ...WS_VAL.concat(CONV).map((x) => [x.id, [1, 5]]), ...RET.map((x) => [x.id, [0, 2]])]);
+
 /* ── 저장 ── */
 function load() {
   let s;
@@ -192,11 +258,20 @@ function load() {
   s.nsGoal = Math.max(1, Math.min(31, parseInt(s.nsGoal, 10) || 15));
   s.dailyAvg = Math.max(0, parseFloat(s.dailyAvg) || 0);
   if (typeof s.rules !== 'string') s.rules = '';
+  // 일의 구조: { 'YYYY-MM': { 항목: 숫자 } } — 정해진 항목과 범위의 숫자만 남김
+  const work = {};
+  for (const [m, r] of Object.entries(s.work && typeof s.work === 'object' ? s.work : {})) {
+    if (!/^\d{4}-\d{2}$/.test(m) || !r || typeof r !== 'object') continue;
+    const o = {};
+    for (const [k, [lo, hi]] of Object.entries(WS_RANGE)) if (typeof r[k] === 'number' && r[k] >= lo && r[k] <= hi) o[k] = r[k];
+    if (Object.keys(o).length) work[m] = o;
+  }
+  s.work = work;
   return s;
 }
 let state = load();
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} document.dispatchEvent(new Event('lifegame:changed')); };
-let wMonth = monthOf(today()), nMonth = monthOf(today());
+let oMonth = monthOf(today()), wMonth = monthOf(today()), nMonth = monthOf(today());
 
 /* ── 점수 ── */
 // 한 부의 점수: 문장 4개 × (0·1·2) → 0–10, 아직 답이 없으면 null
@@ -240,6 +315,99 @@ function renderStats() {
     <div class="stat"><div class="k">이번 달 무소비</div><div class="v">${ns.n}일</div><div class="s">목표 ${state.nsGoal}일</div></div>
     <div class="stat"><div class="k">무소비 연속</div><div class="v">${st.cur}일</div><div class="s">최고 ${st.best}일</div></div>`;
 }
+
+/* ── 일의 구조 ── */
+const r1 = (v) => Math.round(v * 10) / 10;
+// 가치 = (전문성 + 확실성 + 친화성) ÷ 이기심, 네 가지를 다 적어야 계산
+function wsValue(m) {
+  const r = state.work[m];
+  return r && WS_VAL.every((x) => r[x.id] != null) ? (r.expert + r.sure + r.warm) / r.ego : null;
+}
+function wsLayers(m) {
+  const r = state.work[m] || {}, v = wsValue(m);
+  const past = Object.keys(state.work).filter((k) => k <= m).map(wsValue).filter((x) => x != null);
+  return {
+    health: r.energy != null && r.stuck != null ? Math.max(0, r.energy - r.stuck) : null,  // 움직일 수 있는 의식
+    time: r.hours ?? null, value: v,
+    credit: past.length ? past.reduce((a, b) => a + b, 0) : null,  // 신용 = Σ가치
+    money: r.money ?? null, months: past.length,
+  };
+}
+// 네 효율을 모두 적었을 때 가장 낮은 곳. 같으면 아래층부터
+function wsWeak(m) {
+  const r = state.work[m] || {};
+  return CONV.every((c) => r[c.id] != null) ? CONV.reduce((a, b) => (r[b.id] < r[a.id] ? b : a)) : null;
+}
+function renderWork(cards = true) {
+  $('oLabel').textContent = mLabel(oMonth);
+  $('oNext').disabled = oMonth >= monthOf(today());
+  const r = state.work[oMonth] || {}, L = wsLayers(oMonth), P = wsLayers(shiftMonth(oMonth, -1)), weak = wsWeak(oMonth);
+  const nodes = [['money', '돈', '/10'], ['credit', '신용', ''], ['value', '가치', '/15'], ['time', '시간', '시간'], ['health', '건강', '/10']];
+  const cy = (i) => 28 + i * 102;
+  let g = '<defs><marker id="wsA" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 7 4 1 7" fill="none" stroke="context-stroke" stroke-width="1.3"/></marker></defs>';
+  RET.forEach((t, k) => {  // 바깥 선부터 건강·시간·가치·신용
+    const i = 4 - k, x = 6 + k * 13, y0 = 14 + k * 9, y = cy(i), lv = r[t.id];
+    g += `<path class="ret l${lv ?? 0}" d="M150 ${y0}H${x + 6}q-6 0 -6 6V${y - 6}q0 6 6 6H126" marker-end="url(#wsA)"><title>${t.code} ${t.name}</title></path>
+      <text class="cv" x="122" y="${y - 7}" text-anchor="end">${t.code}</text><text class="cap" x="122" y="${y + 16}" text-anchor="end">${t.name}</text>`;
+  });
+  nodes.forEach(([id, name, unit], i) => {
+    const y = cy(i), v = L[id], d = v != null && P[id] != null ? r1(v - P[id]) : null;
+    g += `<rect class="node${i > 2 ? ' base' : ''}" x="130" y="${y - 24}" width="224" height="48" rx="24"/><text class="nm" x="152" y="${y + 6}">${name}</text>
+      <text class="val" x="334" y="${y + (d == null ? 5 : 0)}" text-anchor="end">${v == null ? '–' : fmt(r1(v)) + unit}</text>
+      ${d == null ? '' : `<text class="dl" x="334" y="${y + 14}" text-anchor="end">지난 달보다 ${d > 0 ? '+' : ''}${fmt(d)}</text>`}`;
+    if (i < 4) {
+      const c = CONV[3 - i], w = c === weak ? ' weak' : '', e = r[c.id];
+      g += `<path class="up${w}" stroke-width="${1 + (e || 0) * .5}" d="M242 ${y + 76}V${y + 29}" marker-end="url(#wsA)"/>
+        <text class="cv${w}" x="256" y="${y + 56}">${c.name} ${e != null ? `${e}/5` : '–'}</text>`;
+    }
+  });
+  $('wsMap').innerHTML = g;
+
+  const low = L.health != null && L.health <= 3;  // 밑천이 바닥이면 효율보다 건강이 먼저
+  const c = low ? CONV[0] : weak;
+  const have = c && state.actions.some((a) => a.name === c.act);
+  $('wsGuide').innerHTML = `<div class="ws-guide"><div class="k">${c ? (low ? '건강이 먼저예요' : `막힌 곳: ${c.name} (${c.sub.split(' · ')[0]})`) : '이 달의 지침'}</div>
+    <div class="t">${c ? c.head : '전환 효율을 적으면 막힌 곳을 알려 줘요'}</div>
+    ${c ? `<p>${low ? `움직일 수 있는 의식이 ${fmt(r1(L.health))}이에요. 위층을 밀어 올리기 전에 쉬고, 붙잡힌 생각을 덜어요.` : c.tip}</p>
+    <button class="btn" type="button" id="wsAct"${have ? ' disabled' : ''}>${have ? '행동에 넣었어요' : `행동에 넣기: ${c.act}`}</button>` : ''}</div>
+    <ul class="ws-rules"><li>돈·신용·가치는 모두 넓은 뜻의 돈이에요.</li><li>시간과 건강은 그 돈을 떠받치는 밑천이에요.</li><li>쉬고 나누는 것까지, 이 흐름 전체가 일이에요.</li></ul>`;
+  if (c) $('wsAct').onclick = () => { state.actions.push({ id: uid(), w: c.w, name: c.act, done: {} }); save(); renderAll(); };
+
+  const baseSide = L.health == null ? '' : `움직일 수 있는 의식 ${fmt(r1(L.health))}`;
+  if (!cards) { $('wsCards').querySelector('small').textContent = baseSide; return; }
+  const num = (x) => `<label class="wl-q"><span>${x.q}<small>${x.sub}</small></span><input type="number" data-n="${x.id}" min="0" max="${x.max}" step="any" inputmode="decimal" value="${r[x.id] ?? ''}" placeholder="–"></label>`;
+  const seg = (x, opts, cls) => `<div class="wl-q"><span>${x.q}<small>${x.sub}</small></span><div class="seg ${cls}" role="group" aria-label="${x.q}">${opts.map(([l, v]) => `<button type="button" data-s="${x.id}" data-v="${v}" aria-pressed="${r[x.id] === v}">${l}</button>`).join('')}</div></div>`;
+  const five = [1, 2, 3, 4, 5].map((n) => [n, n]);
+  const card = (t, side, body) => `<div class="wl-card ws-card"><h3><span>${t}</span><small>${side}</small></h3>${body}</div>`;
+  $('wsCards').innerHTML =
+    card('밑천과 돈', baseSide, WS_NUM.map(num).join(''))
+    + card('가치', L.value == null ? '세 가지 합 ÷ 이기심' : `가치 ${fmt(r1(L.value))} · 신용 ${fmt(r1(L.credit))} (${L.months}달 합)`, WS_VAL.map((x) => seg(x, five, 'ws-five')).join(''))
+    + card('전환 효율', '1 낮음 – 5 높음', CONV.map((x) => seg({ ...x, sub: `${x.name} · ${x.sub.split(' · ')[0]}` }, five, 'ws-five')).join(''))
+    + card('돈 되돌리기', '이 달에 쓴 정도', RET.map((x) => seg({ id: x.id, q: x.q, sub: `${x.code} · ${x.name}` }, [['안 함', 0], ['조금', 1], ['충분히', 2]], '')).join(''));
+}
+function wsSet(id, v) {
+  const r = (state.work[oMonth] ||= {});
+  if (v == null) delete r[id]; else r[id] = v;
+  if (!Object.keys(r).length) delete state.work[oMonth];
+  save(); renderAll();
+}
+$('wsCards').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-s]'); if (!b) return;
+  const id = b.dataset.s, v = +b.dataset.v;
+  wsSet(id, state.work[oMonth]?.[id] === v ? null : v);
+  $('wsCards').querySelector(`[data-s="${id}"][data-v="${v}"]`).focus({ preventScroll: true });
+});
+$('wsCards').addEventListener('change', (e) => {
+  const id = e.target.dataset.n; if (!id) return;
+  const v = parseFloat(e.target.value);
+  const r = (state.work[oMonth] ||= {});
+  if (Number.isFinite(v)) r[id] = Math.max(0, Math.min(WS_RANGE[id][1], v)); else delete r[id];
+  e.target.value = r[id] ?? '';
+  if (!Object.keys(r).length) delete state.work[oMonth];
+  save(); renderWork(false);  // 입력 칸은 다시 그리지 않아야 바로 이어서 누른 버튼이 먹힘
+});
+$('oPrev').addEventListener('click', () => { oMonth = shiftMonth(oMonth, -1); renderWork(); });
+$('oNext').addEventListener('click', () => { if (oMonth < monthOf(today())) { oMonth = shiftMonth(oMonth, 1); renderWork(); } });
 
 /* ── 레이더 ── */
 function renderRadar() {
@@ -374,7 +542,7 @@ $('nPrev').addEventListener('click', () => { nMonth = shiftMonth(nMonth, -1); re
 $('nNext').addEventListener('click', () => { if (nMonth < monthOf(today())) { nMonth = shiftMonth(nMonth, 1); renderAll(); } });
 $('nsRules').addEventListener('change', () => { state.rules = $('nsRules').value.trim(); save(); });
 
-function renderAll() { renderStats(); renderCheck(); renderActs(); renderNs(); }
+function renderAll() { renderStats(); renderWork(); renderCheck(); renderActs(); renderNs(); }
 renderAll();
 window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); renderAll(); } });
 })();
