@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="../shared/lifegame.css">
 <style>
-/* 부 탭 전용 — 일의 구조, 다섯 가지 부(The 5 Types of Wealth), 무소비 챌린지 */
+/* 부 탭 전용 — 일의 구조, 다섯 가지 부(The 5 Types of Wealth), 무소비 챌린지, 주가 예측 검증 */
 .wl-month { display: flex; align-items: center; gap: 6px; margin: 0 0 16px; }
 .wl-month b { font-family: var(--serif); font-weight: 400; font-size: 18px; min-width: 7.5em; text-align: center; }
 .wl-month button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px; width: 32px; height: 32px; cursor: pointer; font: inherit; }
@@ -117,6 +117,33 @@
 .ws-card .wl-q input { width: 84px; flex: none; }
 .ws-five button { min-width: 30px; padding: 4px 0 !important; }
 @media (max-width: 400px) { .ws-five button { min-width: 26px; } }
+
+/* 주가 예측 검증 */
+.st-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
+.st-bar .hint { margin: 0; }
+.st-card { background: var(--surface); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
+.st-card h3 { font-family: var(--serif); font-weight: 400; font-size: 20px; margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.st-card h3 small { font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.st-verdict { font-weight: 600; margin: 8px 0 2px; }
+.st-why { font-size: 14px; color: var(--muted); margin: 0 0 14px; }
+.st-body { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 680px) { .st-body { grid-template-columns: minmax(0, 1fr); gap: 18px; } }
+.st-facts { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; font-size: 14px; }
+.st-facts dt { color: var(--muted); }
+.st-facts dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+.st-cap { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.st-f { display: grid; grid-template-columns: 5.6em 1fr 4em; gap: 10px; align-items: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; min-height: 22px; }
+.st-f .t { position: relative; height: 10px; }
+.st-f .t::before { content: ""; position: absolute; left: 50%; top: -6px; bottom: -6px; width: 1px; background: var(--faint); }
+.st-f .t i { position: absolute; top: 0; bottom: 0; }
+.st-f .t .up { left: calc(50% + 1px); background: var(--clay); border-radius: 0 4px 4px 0; }
+.st-f .t .dn { right: 50%; background: var(--muted); border-radius: 4px 0 0 4px; }
+.st-f .v { text-align: right; color: var(--ink); }
+.st-ends { display: grid; grid-template-columns: 5.6em 1fr 4em; gap: 10px; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+.st-ends span { grid-column: 2; display: flex; justify-content: space-between; }
+.st-how { font-size: 14px; color: var(--muted); }
+.st-how summary { cursor: pointer; color: var(--ink); }
+.st-how pre { background: var(--surface); border-radius: 10px; padding: 12px; overflow-x: auto; font-size: 12px; color: var(--ink); }
 </style>
 </head>
 <body data-page="wealth">
@@ -181,6 +208,24 @@
       <div class="ns-side" id="nsSide"></div>
     </div>
     <textarea id="nsRules" rows="2" maxlength="200" placeholder="내 규칙 (예: 월세·교통비·공과금 같은 고정비는 소비로 치지 않기)" aria-label="무소비 규칙"></textarea>
+
+    <h2>주가 예측 검증</h2>
+    <p class="sub">다음 거래일 주가를 예측하고, 그 방법이 과거에 "내일도 오늘과 같은 가격"이라는 단순 예측보다 정확했는지 함께 보여 줘요. 투자 조언이 아니에요.</p>
+    <div class="st-bar">
+      <button class="btn" type="button" id="stLoad">결과 불러오기</button>
+      <button class="btn ghost" type="button" id="stClear">지우기</button>
+      <span class="hint" id="stMsg" role="status"></span>
+      <input type="file" id="stFile" accept=".json,application/json" hidden>
+    </div>
+    <div id="stCards"></div>
+    <details class="st-how">
+      <summary>결과 파일 만드는 법</summary>
+      <p>내 컴퓨터의 저장소 폴더에서 실행해요. 종목은 "코드=이름"으로 바꿀 수 있어요. 결과는 이 브라우저에만 저장돼요.</p>
+      <pre>cd wealth/stock
+pip install -r requirements.txt
+python stock_forecast.py 7203.T=토요타 9983.T=패스트리테일링</pre>
+      <p>만들어진 stock-forecast.json을 위 버튼으로 불러오면 돼요.</p>
+    </details>
   </section>
 
   <div id="chrome-bottom"></div>
@@ -542,9 +587,69 @@ $('nPrev').addEventListener('click', () => { nMonth = shiftMonth(nMonth, -1); re
 $('nNext').addEventListener('click', () => { if (nMonth < monthOf(today())) { nMonth = shiftMonth(nMonth, 1); renderAll(); } });
 $('nsRules').addEventListener('change', () => { state.rules = $('nsRules').value.trim(); save(); });
 
+/* ── 주가 예측 검증 ── wealth/stock/stock_forecast.py 결과를 불러와 보여주기만 함 */
+const ST_KEY = 'lifegame.stock.v1';
+const isDay = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+const isNum = (x) => typeof x === 'number' && Number.isFinite(x) && x >= 0;
+// 정해진 항목만 골라 담고, 하나라도 모양이 다르면 null
+function stClean(o) {
+  if (!o || o.app !== 'LifeGameStock' || o.version !== 1 || !Array.isArray(o.items) || !o.items.length || Number.isNaN(Date.parse(o.generatedAt))) return null;
+  const items = o.items.slice(0, 20).map((x) => {
+    const t = x?.total;
+    if (!x || typeof x.ticker !== 'string' || !['JPY', 'KRW', 'USD'].includes(x.currency) || !isDay(x.lastDate) || !isNum(x.lastClose) || !isNum(x.nextPred)
+      || !t || ![t.n, t.modelErr, t.naiveErr, t.p].every(isNum) || !t.naiveErr || !Array.isArray(x.folds) || !x.folds.length
+      || !x.folds.every((f) => f && isDay(f.from) && isDay(f.to) && isNum(f.modelErr) && isNum(f.naiveErr) && f.naiveErr)) return null;
+    return { ticker: x.ticker.slice(0, 20), name: String(x.name || x.ticker).slice(0, 40), currency: x.currency, lastDate: x.lastDate, lastClose: x.lastClose,
+      nextDate: isDay(x.nextDate) ? x.nextDate : null, nextPred: x.nextPred,
+      total: { n: t.n, modelErr: t.modelErr, naiveErr: t.naiveErr, p: t.p, dirHit: isNum(t.dirHit) ? t.dirHit : null, upRate: isNum(t.upRate) ? t.upRate : null },
+      folds: x.folds.slice(0, 24).map((f) => ({ from: f.from, to: f.to, modelErr: f.modelErr, naiveErr: f.naiveErr })) };
+  });
+  return items.every(Boolean) ? { app: o.app, version: 1, generatedAt: o.generatedAt, items } : null;
+}
+const stLoad = () => { try { return stClean(JSON.parse(localStorage.getItem(ST_KEY))); } catch (e) { return null; } };
+const stDay = (k) => { const d = parse(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const signed = (v, n = 1) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.abs(v).toFixed(n)}%`;
+function renderStock() {
+  const s = stLoad();
+  $('stClear').hidden = !s;
+  $('stMsg').textContent = s ? `${new Date(s.generatedAt).toLocaleString('ko-KR', { dateStyle: 'medium', timeStyle: 'short' })}에 만든 결과` : '아직 불러온 결과가 없어요';
+  $('stCards').innerHTML = s ? s.items.map((x) => {
+    const t = x.total, better = t.modelErr < t.naiveErr, won = better && t.p < 0.05;
+    const money = (v) => v.toLocaleString('ko-KR', { style: 'currency', currency: x.currency });
+    // 단순 예측보다 오차를 몇 % 줄였는지. 양수면 모델이 나음
+    const gains = x.folds.map((f) => (1 - f.modelErr / f.naiveErr) * 100), wins = gains.filter((g) => g > 0).length;
+    const top = Math.max(1, ...gains.map(Math.abs));
+    const old = x.nextDate && x.nextDate < today();
+    return `<div class="st-card"><h3><span>${esc(x.name)}</span><small>${esc(x.ticker)}</small></h3>
+      <p class="st-verdict">${won ? '과거 검증에서 단순 예측보다 정확했어요' : '단순 예측을 이겼다고 볼 수 없어요'}</p>
+      <p class="st-why">${won ? '그래도 앞으로도 맞는다는 뜻은 아니에요. 수수료와 세금도 빠져 있어요.' : better ? '오차가 조금 작지만 우연으로 볼 수 있는 차이예요. 아래 예측값을 판단 근거로 쓰지 마세요.' : '오늘 가격을 그대로 쓰는 편이 나았어요. 아래 예측값을 판단 근거로 쓰지 마세요.'}</p>
+      <div class="st-body"><dl class="st-facts">
+        <dt>${stDay(x.lastDate)} 종가</dt><dd>${money(x.lastClose)}</dd>
+        <dt>${x.nextDate ? stDay(x.nextDate) : '다음 거래일'} 예측${old ? ' (지난 예측)' : ''}</dt><dd>${money(x.nextPred)}<br>${signed((x.nextPred / x.lastClose - 1) * 100, 2)}</dd>
+        <dt>모델 평균 오차</dt><dd>${t.modelErr.toFixed(2)}%</dd>
+        <dt>단순 예측 오차</dt><dd>${t.naiveErr.toFixed(2)}%</dd>
+        ${t.dirHit != null && t.upRate != null ? `<dt>방향 적중</dt><dd>${t.dirHit.toFixed(0)}%</dd><dt>매일 '오른다'면</dt><dd>${t.upRate.toFixed(0)}%</dd>` : ''}
+      </dl><div>
+        <p class="st-cap">과거 ${x.folds.length}개 시점 중 ${wins}번 모델이 나았어요 (총 ${t.n}거래일). 막대는 단순 예측보다 오차를 줄인 비율이에요</p>
+        <div class="st-ends"><span><b>단순이 나음</b><b>모델이 나음</b></span></div>
+        ${x.folds.map((f, i) => `<div class="st-f" title="${f.from} ~ ${f.to} · 모델 ${f.modelErr.toFixed(3)}% · 단순 ${f.naiveErr.toFixed(3)}%"><span>${f.from.slice(2, 7).replace('-', '.')}~${f.to.slice(5, 7)}</span><span class="t"><i class="${gains[i] > 0 ? 'up' : 'dn'}" style="width:${Math.abs(gains[i]) / top * 49}%"></i></span><span class="v">${signed(gains[i])}</span></div>`).join('')}
+      </div></div></div>`;
+  }).join('') : '';
+}
+$('stLoad').addEventListener('click', () => $('stFile').click());
+$('stFile').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  let s = null;
+  try { s = stClean(JSON.parse(await f.text())); } catch (err) {}
+  if (!s) { $('stMsg').textContent = 'stock_forecast.py로 만든 결과 파일이 아니에요'; return; }
+  try { localStorage.setItem(ST_KEY, JSON.stringify(s)); } catch (err) { $('stMsg').textContent = '브라우저 저장 공간이 부족해요'; return; }
+  renderStock();
+});
+$('stClear').addEventListener('click', () => { if (confirm('불러온 예측 결과를 지울까요?')) { localStorage.removeItem(ST_KEY); renderStock(); } });
+
 function renderAll() { renderStats(); renderWork(); renderCheck(); renderActs(); renderNs(); }
-renderAll();
-window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); renderAll(); } });
+renderAll(); renderStock();
+window.addEventListener('storage', (e) => { if (e.key === ST_KEY) renderStock(); if (e.key === KEY) { state = load(); renderAll(); } });
 })();
 </script>
 </body>
