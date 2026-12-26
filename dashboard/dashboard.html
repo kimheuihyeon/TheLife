@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 대시보드</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<style>
+/* 대시보드 전용 스타일 — 색과 글꼴은 공통 스타일을 그대로 씀 */
+.hero { margin: 40px 0 28px; }
+.big { font-size: clamp(40px, 8vw, 72px); margin-bottom: 14px; }
+.now { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 40px; }
+.now h2 { font-size: 22px; margin: 0 0 12px; }
+.now .del { display: none; }
+.todo { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.todo a { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 13px 0; border-bottom: 1px solid var(--line); color: var(--ink); text-decoration: none; }
+.todo a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.todo b { font-weight: 500; overflow-wrap: anywhere; min-width: 0; }
+.todo span { flex: none; font-size: 13px; color: var(--muted); }
+.cards { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-top: 44px; }
+.card-d { grid-column: span 2; background: var(--surface); border-radius: 16px; padding: 18px; color: var(--ink); text-decoration: none; display: flex; flex-direction: column; min-width: 0; }
+.card-d.half { grid-column: span 3; }
+.card-d:hover h3 { text-decoration: underline; text-underline-offset: 3px; }
+.card-d h3 { margin: 0; font-size: 14px; font-weight: 500; color: var(--muted); }
+.card-d .n { font-family: var(--serif); font-size: 30px; line-height: 1.25; letter-spacing: -.02em; margin-top: 4px; overflow-wrap: anywhere; }
+.card-d .n small { font-size: 15px; color: var(--muted); letter-spacing: 0; }
+.card-d .d { font-size: 13px; color: var(--muted); }
+.card-d .viz { flex: 1; display: flex; flex-direction: column; padding-top: 16px; }
+.half .row-d { grid-template-columns: minmax(0, 8.4em) minmax(0, 1fr) 3.2em; }
+.half .years { margin-top: auto; }
+.rows { display: grid; gap: 7px; }
+.row-d { display: grid; grid-template-columns: minmax(0, 6.6em) minmax(0, 1fr) 3.2em; gap: 10px; align-items: center; font-size: 13px; }
+.row-d > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.row-d > span:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.row-d .t { height: 6px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.row-d .t i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--c, var(--clay)); }
+.years { display: grid; grid-template-columns: repeat(20, 1fr); gap: 4px; }
+.years i { aspect-ratio: 1; border-radius: 50%; background: var(--dot-future); }
+.years i.p { background: var(--dot-past); }
+.years i.c { background: var(--clay); }
+.years i.g { box-shadow: 0 0 0 1.5px var(--clay); }
+.cols { display: flex; align-items: flex-end; gap: 3px; flex: 1 0 52px; border-bottom: 1px solid var(--faint); }
+.cols i { flex: 1; background: var(--clay); border-radius: 3px 3px 0 0; min-width: 0; }
+.cols i.r { background: var(--faint); }
+.ends { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 5px; }
+.spark { display: block; width: 100%; flex: 1 0 60px; height: 60px; overflow: visible; }
+.tierrow { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 13px; }
+.tierrow span::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--c); margin-right: 6px; }
+@media (max-width: 760px) {
+  .now { grid-template-columns: minmax(0, 1fr); gap: 36px; }
+  .card-d, .card-d.half { grid-column: span 3; }
+}
+@media (max-width: 520px) { .card-d, .card-d.half { grid-column: 1 / -1; } }
+</style>
+</head>
+<body data-page="dash">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 대시보드: 다른 탭의 기록을 읽어서 보여 줘요. 여기서 바꿀 수 있는 건 오늘의 퀘스트 체크뿐이에요 -->
+  <section class="panel" id="tab-dash">
+    <div class="now">
+      <div><h2>오늘의 퀘스트</h2><ul class="goal-list" id="quests"></ul></div>
+      <div><h2>지금 챙길 것</h2><ul class="todo" id="todo"></ul></div>
+    </div>
+    <div class="cards" id="cards"></div>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const pad = (n) => String(n).padStart(2, '0');
+const keyOf = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const isDay = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s);
+const addDays = (k, n) => { const d = parse(k); d.setDate(d.getDate() + n); return keyOf(d); };
+const diff = (a, b) => Math.round((parse(b) - parse(a)) / 864e5);
+const md = (k) => { const d = parse(k); return `${d.getMonth() + 1}/${d.getDate()}`; };
+const arr = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
+const obj = (x) => (x && typeof x === 'object' ? x : {});
+const read = (name) => { try { return obj(JSON.parse(localStorage.getItem(`lifegame.${name}.v1`))); } catch (e) { return {}; } };
+const one = (v) => (Math.round(v * 10) / 10).toString();
+const url = (tab) => ({ inv: '../inventory/inventory.html' }[tab] || `../${tab}/${tab}.html`);
+
+/* ── 그림 조각 ── */
+const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : 'var(--clay)');
+const bar = (name, v, max, label, color) => `<div class="row-d"><span>${esc(name)}</span><span class="t"><i style="width:${max > 0 ? Math.max(0, Math.min(100, v / max * 100)) : 0}%;${color ? `--c:${hex(color)}` : ''}"></i></span><span>${esc(label)}</span></div>`;
+const rows = (xs) => (xs.length ? `<div class="rows">${xs.join('')}</div>` : '');
+const card = (tab, title, n, unit, d, viz = '', half = false) => `<a class="card-d${half ? ' half' : ''}" href="${url(tab)}"><h3>${title}</h3>
+  <div class="n">${esc(n)}${unit ? `<small> ${esc(unit)}</small>` : ''}</div><div class="d">${esc(d)}</div>${viz ? `<div class="viz">${viz}</div>` : ''}</a>`;
+
+/* 며칠 연속인지: 오늘 아직이면 어제부터 셈 */
+function runOf(has, t) { let k = has(t) ? t : addDays(t, -1), n = 0; while (has(k)) { n++; k = addDays(k, -1); } return n; }
+
+/* ── 탭마다 한 장씩 ── */
+function build() {
+  const G = window.LifeGame, S = G.data, C = G.ctx;
+  if (!S.birth || !C) return;
+  const t = keyOf(new Date()), month = t.slice(0, 7), todo = [], out = [];
+  const need = (tab, name, note) => todo.push([tab, name, note]);
+
+  // 인생
+  const b = parse(S.birth), now = parse(t);
+  let age = now.getFullYear() - b.getFullYear();
+  if (now < new Date(now.getFullYear(), b.getMonth(), b.getDate())) age--;
+  age = Math.max(0, Math.min(100, age));
+  const goals = S.goals.filter((g) => !g.done && g.age >= age).sort((x, y) => x.age - y.age);
+  const goalAges = new Set(goals.map((g) => Number(g.age)));
+  out.push(card('life', '인생', `${age}세`, `/ 100세`, goals.length ? `다음 목표: ${goals[0].age}세, ${goals[0].title}` : '다음 목표를 아직 정하지 않았어요',
+    `<div class="years" role="img" aria-label="100년 중 ${age}년을 지나왔어요">${Array.from({ length: 100 }, (_, i) => `<i class="${i < age ? 'p' : i === age ? 'c' : ''}${goalAges.has(i) ? ' g' : ''}" title="${i}세"></i>`).join('')}</div>
+     <div class="ends"><span>한 점이 1년</span><span>테두리는 목표 나이</span></div>`, true));
+
+  // 능력치
+  const stats = S.stats.map((s) => ({ ...s, ...C.st[s.id] }));
+  const top = stats.reduce((x, y) => (y.level > x.level || (y.level === x.level && y.xp > x.xp) ? y : x), stats[0]);
+  const as = G.assess(month);
+  out.push(card('today', '능력치', `Lv ${top.level}`, top.name, as.power != null || as.freedom != null ? `이번 달 Power ${as.power ?? '–'}, Freedom ${as.freedom ?? '–'}` : '이번 달 점검 전',
+    rows(stats.map((s) => bar(s.name, s.cond, 100, `Lv ${s.level}`, s.color))) + '<div class="ends"><span>막대는 최근 30일 컨디션</span></div>', true));
+  if (!Object.keys(obj(S.assess[month])).length) need('today', '이번 달 상태 점검', '아직 안 했어요');
+
+  // 오늘 (기록 흐름)
+  const d14 = Array.from({ length: 14 }, (_, i) => addDays(t, i - 13)), cnt = d14.map((k) => C.countByDay[k] || 0), mx = Math.max(1, ...cnt);
+  out.push(card('today', '기록', `${C.streak}일`, '연속', `지금까지 퀘스트 ${C.checks.toLocaleString('ko-KR')}번 완료`,
+    `<div class="cols" role="img" aria-label="최근 14일 기록 수: ${cnt.join(', ')}">${d14.map((k, i) => `<i class="${S.rest[k] && !cnt[i] ? 'r' : ''}" style="height:${S.rest[k] && !cnt[i] ? 6 : cnt[i] / mx * 100}%" title="${md(k)} · ${S.rest[k] && !cnt[i] ? '쉼' : cnt[i] + '개'}"></i>`).join('')}</div><div class="ends"><span>${md(d14[0])}</span><span>오늘</span></div>`));
+
+  // 만다라트
+  const blocks = [0, 1, 2, 3, 5, 6, 7, 8].filter((i) => S.mandala[4][i].t.trim());
+  const filled = blocks.map((i) => S.mandala[i].filter((c, j) => j !== 4 && c.t.trim()).length);
+  const colorOf = (id) => (S.stats.find((s) => s.id === id) || {}).color;
+  const totalActs = filled.reduce((x, y) => x + y, 0);
+  out.push(card('mandala', '만다라트', C.actDone, `/ ${totalActs} 실천`, S.mandala[4][4].t.trim() || '핵심 목표를 아직 적지 않았어요',
+    rows(blocks.map((i, n) => bar(S.mandala[4][i].t, C.blockDone[i], filled[n], `${C.blockDone[i]}/${filled[n]}`, colorOf(S.subStat[i]))))));
+
+  // 로드맵
+  const P = read('plan'), items = arr(P.items).filter((x) => x.name && isDay(x.start));
+  const endOf = (x) => (x.type === 'ms' || !isDay(x.end) || x.end < x.start ? x.start : x.end), prog = (x) => Math.max(0, Math.min(100, parseInt(x.progress, 10) || 0));
+  const projs = arr(P.projects).filter((p) => p.name && !p.hidden).map((p) => {
+    let w = 0, s = 0;
+    items.filter((x) => x.proj === p.id).forEach((x) => { const d = diff(x.start, endOf(x)) + 1; w += d; s += d * prog(x); });
+    return { ...p, pct: w ? Math.round(s / w) : 0 };
+  });
+  const ms = items.filter((x) => x.type === 'ms' && prog(x) < 100 && x.start >= t).sort((x, y) => x.start.localeCompare(y.start))[0];
+  const late = items.filter((x) => prog(x) < 100 && endOf(x) < t).sort((x, y) => endOf(x).localeCompare(endOf(y)));
+  const dday = ms ? diff(t, ms.start) : null;
+  out.push(card('plan', '로드맵', ms ? (dday ? `D-${dday}` : 'D-Day') : `${projs.length}개`, ms ? '' : '프로젝트', ms ? ms.name : '다음 마일스톤이 없어요',
+    rows(projs.slice(0, 5).map((p) => bar(p.name, p.pct, 100, `${p.pct}%`, p.color))) + (projs.length > 5 ? `<div class="ends"><span>외 ${projs.length - 5}개</span></div>` : '')));
+  late.slice(0, 2).forEach((x) => need('plan', x.name, `${diff(endOf(x), t)}일 지났어요`));
+  if (late.length > 2) need('plan', `지연된 일 ${late.length - 2}개 더`, '로드맵');
+
+  // 몸
+  const B = read('body'), W = obj(B.weights), wk = Object.keys(W).filter((k) => isDay(k) && W[k] > 0).sort();
+  const fasts = arr(B.fasts).filter((f) => f.start && f.end), hrs = (a, z) => (new Date(z) - new Date(a)) / 36e5;
+  const hitDays = new Set(fasts.filter((f) => hrs(f.start, f.end) >= (f.goalH || 16) - 1 / 60).map((f) => keyOf(new Date(f.end))));
+  const fr = runOf((k) => hitDays.has(k), t), act = B.active && B.active.start ? hrs(B.active.start, new Date()) : null;
+  const recent = wk.filter((k) => k >= addDays(t, -90)), last = wk[wk.length - 1];
+  let spark = '';
+  if (recent.length > 1) {
+    const vs = recent.map((k) => W[k]), lo = Math.min(...vs), hi = Math.max(...vs), span = diff(recent[0], last) || 1;
+    const pt = recent.map((k) => `${(diff(recent[0], k) / span * 200).toFixed(1)},${(54 - (hi > lo ? (W[k] - lo) / (hi - lo) : .5) * 48).toFixed(1)}`);
+    spark = `<svg class="spark" viewBox="0 0 200 60" preserveAspectRatio="none" role="img" aria-label="최근 90일 체중 ${one(vs[0])}kg에서 ${one(W[last])}kg"><polyline points="${pt.join(' ')}" fill="none" stroke="var(--clay)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg><div class="ends"><span>${md(recent[0])} ${one(vs[0])}kg</span><span>${md(last)} ${one(W[last])}kg</span></div>`;
+  }
+  out.push(card('body', '몸', last ? one(W[last]) : '–', last ? 'kg' : '', act != null ? `단식 ${Math.floor(act)}시간째, 목표 ${B.active.goalH || B.goalH || 16}시간` : `단식 목표 ${fr}일 연속${B.targetKg > 0 ? `, 목표 ${one(B.targetKg)}kg` : ''}`, spark));
+
+  // 부
+  const L = read('wealth'), chk = obj(obj(L.checks)[month]);
+  const five = [['time', '시간'], ['social', '사회'], ['mental', '정신'], ['physical', '신체'], ['financial', '재정']].map(([id, name]) => {
+    const a = chk[id]; return { name, v: Array.isArray(a) && a.some((x) => x != null) ? a.reduce((s, x) => s + (x || 0), 0) / 8 * 10 : null };
+  });
+  const got = five.filter((x) => x.v != null), low = got.length === 5 ? got.reduce((x, y) => (y.v < x.v ? y : x)) : null;
+  const ns = obj(L.nospend), nsN = Object.keys(ns).filter((k) => k.startsWith(month) && ns[k] === 'n').length, nsGoal = L.nsGoal || 15;
+  out.push(card('wealth', '부', got.length ? one(got.reduce((s, x) => s + x.v, 0)) : '–', got.length ? '/ 50' : '', low ? `채울 곳: ${low.name}의 부` : `이번 달 ${got.length}/5 점검`,
+    rows([...five.map((x) => bar(x.name, x.v || 0, 10, x.v == null ? '–' : one(x.v))), bar('무소비 일수', nsN, nsGoal, `${nsN}/${nsGoal}`, '#A88A2E')])));
+  if (got.length < 5) need('wealth', '다섯 가지 부 점검', `${got.length}/5`);
+
+  // 여행
+  const tv = C.tv;
+  out.push(card('travel', '여행', tv.countries, '개국', `지역 ${tv.regions}곳, 대륙 ${tv.continents}곳`,
+    rows([bar('세계', tv.countries, 195, `${Math.round(tv.countries / 195 * 100)}%`), bar('일본', tv.jp, tv.jpTotal, `${tv.jp}/${tv.jpTotal}`)])));
+
+  // 소지품
+  const iv = C.inv;
+  out.push(card('inv', '소지품', iv.owned, '개', iv.oldest ? `가장 오래 쓴 것: ${iv.oldest.name}` : '아직 등록한 물건이 없어요',
+    rows([bar('사용 중', iv.using, iv.owned, `${iv.using}개`), bar('장착', iv.eqStats, S.stats.length, `${iv.eqStats}/${S.stats.length}`)]) + (iv.wishN ? `<div class="ends"><span>위시리스트 ${iv.wishN}개</span></div>` : '')));
+
+  // 옷장
+  const R = read('wardrobe'), cl = arr(R.items).filter((x) => x.name && !x.retired);
+  const worn = arr(R.log).filter((e) => String(e.date).startsWith(month)).length;
+  const sleep = cl.filter((x) => !isDay(x.lastWorn) || diff(x.lastWorn, t) > 60).length;
+  const most = cl.filter((x) => x.wear > 0).sort((x, y) => y.wear - x.wear).slice(0, 3);
+  out.push(card('wardrobe', '옷장', cl.length, '개', `이번 달 코디 ${worn}번, 60일 넘게 안 입은 것 ${sleep}`,
+    rows(most.map((x) => bar(x.name, x.wear, most[0].wear, `${x.wear}번`)))));
+
+  // 집
+  const H = read('home'), food = arr(H.food).filter((x) => x.name), sup = arr(H.supplies).filter((x) => x.name);
+  const exp = food.filter((f) => isDay(f.exp) && diff(t, f.exp) <= 3).sort((x, y) => x.exp.localeCompare(y.exp));
+  const lack = sup.filter((x) => (parseInt(x.stock, 10) || 0) <= (parseInt(x.min, 10) || 0)), buy = arr(H.buy).filter((x) => x.name);
+  const at = (p) => food.filter((f) => (p === 'fridge' ? !['freezer', 'pantry'].includes(f.place) : f.place === p)).length;
+  out.push(card('home', '집', lack.length + buy.length, '살 것', lack.length ? `소모품 ${lack.length}가지가 떨어져 가요` : '소모품은 넉넉해요',
+    rows([['냉장', at('fridge')], ['냉동', at('freezer')], ['찬장', at('pantry')]].map(([n, v]) => bar(n, v, food.length, `${v}개`)))));
+  exp.slice(0, 3).forEach((f) => { const d = diff(t, f.exp); need('home', f.name, d < 0 ? `유통기한 ${-d}일 지남` : d ? `유통기한 ${d}일 남음` : '유통기한 오늘까지'); });
+  if (exp.length > 3) need('home', `유통기한 임박 ${exp.length - 3}가지 더`, '집');
+  if (lack.length) need('home', lack.slice(0, 2).map((x) => x.name).join(', ') + (lack.length > 2 ? ` 외 ${lack.length - 2}` : ''), '떨어져 가요');
+
+  // 가족
+  const pets = obj(read('family').pets), pv = d14.map((k) => (pets[k] > 0 ? pets[k] : 0)), pm = Math.max(1, ...pv);
+  out.push(card('family', '가족', pv[13], '번 쓰다듬음', `오늘 까루와, ${runOf((k) => pets[k] > 0, t)}일 연속`,
+    `<div class="cols" role="img" aria-label="최근 14일 쓰다듬은 횟수: ${pv.join(', ')}">${pv.map((v, i) => `<i style="height:${v / pm * 100}%" title="${md(d14[i])} · ${v}번"></i>`).join('')}</div><div class="ends"><span>${md(d14[0])}</span><span>오늘</span></div>`, true));
+
+  // 트로피
+  const tr = G.trophies, won = tr.filter((x) => x.at).sort((x, y) => y.at.localeCompare(x.at));
+  out.push(card('trophy', '트로피', won.length, `/ ${tr.length}`, won.length ? `최근: ${won[0].name} (${md(won[0].at)})` : '첫 트로피를 기다리고 있어요',
+    `<div class="tierrow">${[['plat', '플래티넘'], ['gold', '골드'], ['silver', '실버'], ['bronze', '브론즈']].map(([id, n]) => `<span style="--c:var(--${id})">${n} ${won.filter((x) => x.tier === id).length}</span>`).join('')}</div><div class="rows" style="margin-top:12px">${won.slice(1, 4).map((x) => `<div class="ends" style="margin:0"><span>${esc(x.name)}</span><span>${md(x.at)}</span></div>`).join('')}</div>`, true));
+
+  $('cards').innerHTML = out.join('');
+  $('todo').innerHTML = todo.length ? todo.map(([tab, n, d]) => `<li><a href="${url(tab)}"><b>${esc(n)}</b><span>${esc(d)}</span></a></li>`).join('') : '<li class="empty">급한 일이 없어요.</li>';
+}
+document.addEventListener('lifegame:refreshed', build);
+// 다른 창에서 몸·집·로드맵 기록을 바꾸면 카드도 따라 바뀜
+window.addEventListener('storage', (e) => { if (e.key && e.key.startsWith('lifegame.') && e.key !== 'lifegame.web.v1') build(); });
+build();
+setInterval(() => { if (!document.hidden) build(); }, 60000);
+})();
+</script>
+</body>
+</html>

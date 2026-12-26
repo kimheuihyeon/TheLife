@@ -2,6 +2,7 @@
 // 탭을 추가하거나 순서를 바꿀 땐 아래 TABS만 고치면 모든 페이지에 반영돼요.
 (() => {
 const TABS = [
+  ['dash', '대시보드', '../dashboard/dashboard.html'],
   ['life', '인생', '../life/life.html'],
   ['today', '오늘', '../today/today.html'],
   ['mandala', '만다라트', '../mandala/mandala.html'],

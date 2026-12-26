@@ -8,7 +8,7 @@ const DAY = 864e5;
 const $ = (s) => document.querySelector(s) || document.createElement('div');
 // 지금 페이지 (각 페이지의 <body data-page="...">)
 const PAGE = document.body.dataset.page || 'life';
-const PAGE_URL = { life: '../life/life.html', today: '../today/today.html', mandala: '../mandala/mandala.html',
+const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html', today: '../today/today.html', mandala: '../mandala/mandala.html',
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
   body: '../body/body.html', wealth: '../wealth/wealth.html',
@@ -315,7 +315,7 @@ function normalize() {
   if (!['day', 'week', 'month', 'year'].includes(state.unit)) state.unit = 'week';
   if (!state.travel || typeof state.travel !== 'object') state.travel = {};
   for (const k of ['countries', 'regions', 'totals']) if (!state.travel[k] || typeof state.travel[k] !== 'object') state.travel[k] = {};
-  if (!['life', 'today', 'mandala', 'plan', 'body', 'wealth', 'travel', 'inv', 'trophy', 'wardrobe', 'home'].includes(state.tab)) state.tab = 'life';
+  if (!PAGE_URL[state.tab]) state.tab = 'life';
 }
 normalize();
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} };
@@ -2082,7 +2082,16 @@ function refresh(announce = true) {
   renderRules(); renderRest(); detectTraps(ctx);
   renderAbil(ctx); renderAssess(ctx); renderScoreboard(); renderSkillTree(ctx); renderQuests(ctx); renderMandala(ctx); renderTravel(ctx); renderInventory(ctx); syncQuestItem(); renderTrophies(ctx);
   draw();
+  document.dispatchEvent(new Event('lifegame:refreshed'));
 }
+
+// 대시보드가 같은 계산 결과를 읽어 갈 수 있게 함 (읽기 전용으로만 쓰기)
+window.LifeGame = {
+  get data() { return state; },
+  get ctx() { return lastCtx; },
+  get trophies() { return TROPHIES.map((t) => ({ name: t.name, tier: t.tier, at: state.trophies[t.id] || null })); },
+  assess: (m) => ({ power: boardScore(state.assess[m], POWER), freedom: boardScore(state.assess[m], FREEDOM) }),
+};
 
 // ---------- 시작 ----------
 $('#onboardBirth').max = todayStr();
