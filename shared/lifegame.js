@@ -12,7 +12,7 @@ const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
   body: '../body/body.html', wealth: '../wealth/wealth.html',
-  family: '../family/family.html' };
+  family: '../family/family.html', book: '../book/book.html' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 날짜 유틸 ----------
@@ -866,7 +866,7 @@ function renderGoals() {
     const chk = document.createElement('button');
     chk.className = 'chk';
     chk.setAttribute('aria-label', g.done ? '달성 취소' : '달성으로 표시');
-    chk.onclick = () => { g.done = !g.done; save(); refresh(); };
+    chk.onclick = () => { g.done = !g.done; if (g.done) g.doneAt = todayStr(); else delete g.doneAt; save(); refresh(); };
     const body = document.createElement('div');
     body.className = 'gbody';
     const t = document.createElement('div');
@@ -2057,8 +2057,8 @@ $('#birthInput').addEventListener('change', (e) => {
   state.birth = e.target.value; save(); refresh(false);
 });
 $('#resetBtn').addEventListener('click', () => {
-  if (!confirm('생년월일, 목표, 퀘스트, 만다라트, 트로피를 모두 지울까요? 되돌릴 수 없어요.')) return;
-  try { localStorage.removeItem(LS_KEY); localStorage.removeItem('lifegame.v2'); } catch (e) {}
+  if (!confirm('생년월일, 목표, 퀘스트, 만다라트, 트로피를 모두 지울까요? 책에 쓰려고 해마다 보관한 만다라트와 목표도 함께 지워져요. 되돌릴 수 없어요.')) return;
+  try { localStorage.removeItem(LS_KEY); localStorage.removeItem('lifegame.v2'); localStorage.removeItem(KEEP_KEY); } catch (e) {}
   location.href = location.pathname;
 });
 $('#onboardForm').addEventListener('submit', (e) => {
@@ -2070,6 +2070,21 @@ $('#onboardForm').addEventListener('submit', (e) => {
   refresh(false);
 });
 
+// 연간 책: 덮어써지는 기록(만다라트·목표·로드맵)을 해마다 하나씩 보관. 해가 바뀌면 지난해 것은 더 이상 바뀌지 않음
+const KEEP_KEY = 'lifegame.book.keep.v1';
+function keepYear(t) {
+  try {
+    const keep = JSON.parse(localStorage.getItem(KEEP_KEY)) || {}, y = t.slice(0, 4), last = String(y - 1);
+    const plan = JSON.parse(localStorage.getItem('lifegame.plan.v1')) || {};
+    const now = { goals: state.goals, mandala: state.mandala, items: (Array.isArray(plan.items) ? plan.items : []).map(({ name, type, start, end, progress }) => ({ name, type, start, end, progress })) };
+    const had = [state.log, state.notes, state.assess].some((o) => Object.keys(o).some((k) => k.startsWith(last)));
+    if (!keep[last] && had) keep[last] = { at: t, late: true, ...now };
+    keep[y] = { at: t, ...now };
+    const s = JSON.stringify(keep);
+    if (s !== localStorage.getItem(KEEP_KEY)) localStorage.setItem(KEEP_KEY, s);
+  } catch (e) {}
+}
+
 function refresh(announce = true) {
   document.querySelectorAll('#unitSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.unit === state.unit)));
   if (!state.birth) { $('#onboard').hidden = false; return; }
@@ -2078,6 +2093,7 @@ function refresh(announce = true) {
   renderStatOptions();
   const ctx = lastCtx = computeCtx();
   evaluateTrophies(ctx, announce);
+  keepYear(ctx.t);
   tick(); updateStats(); renderGameLine(ctx); renderGoals(); renderPauses();
   renderRules(); renderRest(); detectTraps(ctx);
   renderAbil(ctx); renderAssess(ctx); renderScoreboard(); renderSkillTree(ctx); renderQuests(ctx); renderMandala(ctx); renderTravel(ctx); renderInventory(ctx); syncQuestItem(); renderTrophies(ctx);

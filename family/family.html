@@ -2,6 +2,9 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 입력한 기록이 밖으로 나가지 않게, 글꼴·스타일을 받는 두 곳 말고는 외부 연결을 막음 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net; font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net; img-src 'self' data: blob:; connect-src 'self' data: blob:; form-action 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>LifeGame — 가족</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
@@ -29,12 +32,12 @@
 .fm-bar .seg { flex-wrap: wrap; border-radius: 22px; max-width: 100%; }
 .fm-sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; border: 1px solid rgba(0,0,0,.12); }
 #fmStats .v { font-size: 26px; }
-.fm-xmas { display: block; width: 100%; margin: 0 0 14px; border: 0; border-radius: 18px; cursor: pointer;
+.fm-hello { display: block; width: 100%; margin: 0 0 14px; border: 0; border-radius: 18px; cursor: pointer;
   background: linear-gradient(90deg, #B8352E, #C9463A 50%, #2F6B4F); color: #FFF8EC; text-align: center;
-  font-family: var(--serif); font-size: clamp(20px, 4.6vw, 28px); line-height: 1.35; padding: 16px 18px 12px; }
-.fm-xmas small { display: block; font-family: var(--sans); font-size: 13px; opacity: .85; margin-top: 4px; }
-.fm-xmas:active { transform: scale(.99); }
-.fm-xmas[hidden] { display: none; }
+  font-family: var(--serif); font-size: clamp(20px, 4.6vw, 28px); line-height: 1.35; padding: 16px 18px 12px; word-break: keep-all; text-wrap: balance; }
+.fm-hello small { display: block; font-family: var(--sans); font-size: 13px; opacity: .85; margin-top: 4px; }
+.fm-hello:active { transform: scale(.99); }
+.fm-hello[hidden] { display: none; }
 @media (max-width: 560px) { .fm-say { font-size: 15px; } }
 </style>
 </head>
@@ -47,7 +50,7 @@
     <h2 class="first" id="fmTitle">우리 집</h2>
     <p class="sub" id="fmSub">끌어서 집을 돌려 보고, 강아지를 손가락으로 쓰다듬어 주세요.</p>
 
-    <button class="fm-xmas" id="xmasBanner" type="button" hidden></button>
+    <button class="fm-hello" id="helloBanner" type="button" hidden></button>
 
     <div class="fm-stage" id="stage">
       <div class="fm-loading" id="loading">집을 짓는 중…</div>
@@ -88,13 +91,60 @@ reason = '장면을 준비하지 못했어요. 페이지를 다시 열어 주세
 /* ───────── 설정 — 이름은 여기서만 바꾸면 돼요 ───────── */
 const PET = '까루';
 const KEY = 'lifegame.family.v1';
-// 크리스마스 꾸밈: 12월 1일 ~ 1월 7일에 저절로 켜져요 (주소 끝에 ?xmas=1 / ?xmas=0 으로 확인 가능)
-const FAMILY = ['엄마', '아빠', '희애'];
-const GREET = `${FAMILY.join(' ')} 메리 크리스마스~`;
-const GREET_VOICE = `${FAMILY.join(', ')}, 메리 크리스마스!`;
+// 확인용 주소: ?day=2027-02-07 을 붙이면 그날의 인사, ?xmas=1 / ?xmas=0 은 연말 꾸밈(12월 1일 ~ 1월 7일) 켜고 끄기
+const TODAY = (() => {
+  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(new URLSearchParams(location.search).get('day') || '');
+  return m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date();
+})();
+/* ───────── 인사말 ───────── 문구는 여기서만 고치면 돼요. [이름, 배너 색 두 개, 인사, 덧붙이는 말] */
+// 양력 날짜: [시작, 끝, …] (월*100+일). 위에 있는 것이 먼저
+const DAYS = [
+  [1226, 1231, '새해 인사', '#B8352E', '#2F6B4F', '새해 복 많이 받으세요', '새해에도 같이 놀아요!'],
+  [101, 107, '새해 인사', '#B8352E', '#2F6B4F', '새해 복 많이 받으세요', '새해에도 같이 놀아요!'],
+  [204, 204, '입춘', '#4F7A45', '#A2553F', '입춘이에요, 좋은 일만 가득하세요', '곧 봄이 와요!'],
+  [214, 214, '밸런타인데이', '#A83E58', '#7A3B4E', '달콤한 하루 보내세요', '간식도 주세요!'],
+  [314, 314, '화이트데이', '#4F6FA0', '#8A5A86', '사탕처럼 달콤한 하루 보내세요', '저는 사탕 말고 간식 주세요!'],
+  [505, 505, '어린이날', '#2F6FA3', '#3E7D52', '어린이날이에요, 신나게 놀아요', '오늘은 저도 어린이예요!'],
+  [508, 508, '어버이날', '#B0374A', '#8A3A3A', '늘 고맙고 사랑해요', '오래오래 건강하세요!'],
+  [1009, 1009, '한글날', '#34588A', '#4A4A7C', '한글날이에요, 고운 말로 인사해요', '제 이름도 한글로 써 주세요!'],
+  [1031, 1031, '핼러윈', '#A8501C', '#4B3A66', '해피 핼러윈', '간식 안 주면 장난칠 거예요!'],
+  [1201, 1225, '크리스마스', '#B8352E', '#2F6B4F', '메리 크리스마스', '선물 고마워요!'],
+];
+// 음력 명절: 해마다 날짜가 바뀌어서 브라우저의 음력 달력으로 계산. [월, 일, 앞뒤로 며칠, …]
+const LUNAR = [
+  [1, 1, 1, '설날', '#A8362F', '#34588A', '설날이에요, 새해 복 많이 받으세요', '떡국 맛있게 드세요!'],
+  [1, 15, 0, '정월대보름', '#3B4A78', '#8A6420', '보름달처럼 환한 한 해 보내세요', '오늘 밤 달 보러 가요!'],
+  [8, 15, 1, '추석', '#8A5A1E', '#5B4A78', '풍성한 한가위 보내세요', '송편 맛있게 드세요!'],
+];
+// 계절: 끝나는 날까지. 인사 몇 가지가 하루씩 돌아가며 나와요
+const SEASONS = [
+  [229, '겨울날', '#3F5F86', '#5A5480', ['추운데 따뜻하게 입으세요', '감기 조심하세요', '따뜻한 차 한잔하세요'], '저랑 이불 속에 있어요!'],
+  [331, '봄날', '#4F7A45', '#A2553F', ['봄이 왔어요', '새싹처럼 기운 나는 하루 보내세요', '아직 쌀쌀하니 겉옷 챙기세요'], '산책 가요!'],
+  [430, '봄날', '#A84A68', '#7D5A86', ['꽃구경 가기 좋은 날이에요', '벚꽃처럼 환한 하루 보내세요', '봄바람 쐬러 나가요'], '꽃잎 잡으러 가요!'],
+  [531, '봄날', '#3E7D52', '#4F7030', ['햇살 좋은 하루 보내세요', '푸른 잎이 반짝이는 계절이에요', '바람이 산뜻해요'], '풀밭에서 뛰고 싶어요!'],
+  [715, '장마철', '#3A6680', '#4C5C8A', ['우산 챙기세요', '비 와도 마음은 맑게 보내세요', '빗길 조심하세요'], '비 그치면 놀아요!'],
+  [831, '여름날', '#1F7078', '#A8502E', ['더위 조심하세요', '물 많이 드세요', '시원한 하루 보내세요'], '수박 먹고 싶어요!'],
+  [930, '가을날', '#96591F', '#5F6B30', ['바람이 선선해졌어요', '하늘 높은 가을이에요', '밤낮 기온 차 조심하세요'], '산책하기 딱 좋아요!'],
+  [1031, '가을날', '#A0481F', '#7A3B2E', ['단풍 구경 가요', '가을 햇살 듬뿍 받으세요', '책 읽기 좋은 날이에요'], '낙엽 밟으러 가요!'],
+  [1130, '늦가을', '#7D4B2B', '#4E5670', ['날이 추워져요, 따뜻하게 입으세요', '따뜻한 저녁 드세요', '포근한 하루 보내세요'], '따뜻한 방석이 좋아요!'],
+];
+function greetingFor(d) {
+  const n = (d.getMonth() + 1) * 100 + d.getDate();
+  let lf = null;
+  try { const f = new Intl.DateTimeFormat('en-u-ca-dangi', { month: 'numeric', day: 'numeric' }); if (f.resolvedOptions().calendar === 'dangi') lf = f; } catch (e) {}
+  const lunar = (x) => { const o = {}; lf.formatToParts(x).forEach((p) => { o[p.type] = p.value; }); return `${o.month}/${o.day}`; };   // 윤달은 '8bis'처럼 나와서 저절로 빠짐
+  if (lf) for (const [m, day, near, name, c1, c2, text, more] of LUNAR) for (let i = -near; i <= near; i++)
+    if (lunar(new Date(d.getFullYear(), d.getMonth(), d.getDate() + i, 12)) === `${m}/${day}`) return { name, c1, c2, text, more };
+  const f = DAYS.find((x) => n >= x[0] && n <= x[1]);
+  if (f) return { name: f[2], c1: f[3], c2: f[4], text: f[5], more: f[6] };
+  const [, name, c1, c2, texts, more] = SEASONS.find((x) => n <= x[0]) || SEASONS[0];
+  return { name, c1, c2, text: texts[d.getDate() % texts.length], more };
+}
+const HELLO = greetingFor(TODAY);
+const GREET = `${HELLO.text}~`, GREET_VOICE = `${HELLO.text}!`;
 const XMAS = (() => {
   const q = new URLSearchParams(location.search).get('xmas'); if (q === '1') return true; if (q === '0') return false;
-  const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 7);
+  return TODAY.getMonth() === 11 || (TODAY.getMonth() === 0 && TODAY.getDate() <= 7);
 })();
 const FURS = {
   black:   { name: '블랙',   color: '#413f40', dark: '#302e30' },
@@ -125,9 +175,11 @@ function streak() {
 }
 
 /* ───────── 화면 글자 ───────── */
-$('fmTitle').textContent = PET_NE;
-$('fmSub').textContent = XMAS ? `${PET_REUL} 눌러 보세요. 크리스마스 인사를 해 줘요.` : `끌어서 집을 돌려 보고, ${PET_REUL} 손가락으로 쓰다듬어 주세요.`;
-if (XMAS) { $('fmTitle').textContent = `${PET_NE} 크리스마스`; $('xmasBanner').innerHTML = `${GREET}<small>눌러서 ${PET} 목소리 듣기</small>`; $('xmasBanner').hidden = false; }
+$('fmTitle').textContent = `${PET_NE} ${HELLO.name}`;
+$('fmSub').textContent = `${PET_REUL} 누르면 인사해 줘요. 끌어서 집도 돌려 보세요.`;
+$('helloBanner').innerHTML = `${GREET}<small>눌러서 ${PET} 목소리 듣기</small>`;
+$('helloBanner').style.background = `linear-gradient(90deg, ${HELLO.c1}, ${HELLO.c2})`;
+$('helloBanner').hidden = false;
 let mood = 0.35; // 0–1, 쓰다듬으면 오르고 천천히 내려감
 const MOODS = [
   [0.0, `${PET_I} 심심해해요`],
@@ -498,12 +550,11 @@ function pickVoice() {
   koVoice = vs.find((v) => /Yuna|유나|Sora|Google/i.test(v.name)) || vs[0] || null;
 }
 if (canSpeak) { pickVoice(); speechSynthesis.addEventListener('voiceschanged', pickVoice); }
-const LINES = XMAS ? [GREET_VOICE, `멍멍! ${GREET_VOICE}`, `선물 고마워요! 메리 크리스마스!`, `사랑해요! 메리 크리스마스!`]
-                   : [`멍멍! 쓰다듬어 줘서 고마워요!`, `사랑해요!`];
+const LINES = [GREET_VOICE, `멍멍! ${GREET_VOICE}`, HELLO.more, `멍멍! 쓰다듬어 줘서 고마워요!`, `사랑해요!`];
 let speakN = 0, lastSpeak = -10;
 function speak(force = false) {
   const text = speakN === 0 ? LINES[0] : LINES[speakN % LINES.length];
-  if (XMAS) say(speakN % LINES.length === 0 ? GREET : text.replace(/!$/, '~'), 3200);
+  say(speakN % LINES.length === 0 ? GREET : text.replace(/!$/, '~'), 3200);
   if (!state.sound || !canSpeak) { speakN++; return; }
   const now = performance.now() / 1000;
   if (!force && (speechSynthesis.speaking || now - lastSpeak < 2.5)) return;
@@ -519,7 +570,7 @@ function renderSound() {
 }
 renderSound();
 $('soundBtn').addEventListener('click', () => { state.sound = !state.sound; save(); renderSound(); if (state.sound) speak(true); else if (canSpeak) speechSynthesis.cancel(); });
-$('xmasBanner').addEventListener('click', () => { hop = 1; lastPetAt = clock.elapsedTime; speak(true); });
+$('helloBanner').addEventListener('click', () => { hop = 1; lastPetAt = clock.elapsedTime; speak(true); });
 
 
 /* 하트 */
@@ -764,7 +815,7 @@ function animate() {
 
 
 viewBtn.hidden = false; setFocus('house'); camGoal.t = 0; camera.position.copy(camGoal.pos);
-setTimeout(() => say(XMAS ? GREET : `${PET_I} 반겨요. 쓰다듬어 주세요`, 3200), 600);
+setTimeout(() => say(GREET, 3200), 600);
 animate();
 loading.remove();
 

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<!-- 이 페이지는 어떤 외부 서버에도 연결할 수 없게 브라우저 단계에서 막아 둠. 글꼴도 저장소 안의 파일을 씀 -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src data: blob:; connect-src data:; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LifeGame — 책</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='38' fill='%23D97757'/></svg>">
+<link rel="stylesheet" href="../shared/lifegame.css">
+<link rel="stylesheet" href="book.css">
+</head>
+<body data-page="book">
+<div class="wrap">
+  <div id="chrome-top"></div>
+
+  <!-- 책: 다른 탭의 기록을 읽어 1년에 한 권으로 묶어요. 글은 lifegame.book.v1, 사진은 IndexedDB(lifegame-book),
+       해마다의 만다라트·목표 모습은 shared/lifegame.js가 lifegame.book.keep.v1에 자동으로 보관해요 -->
+  <section class="panel" id="tab-book">
+    <h2>한 해를 한 권으로</h2>
+    <p class="sub">매일의 한 줄, 퀘스트, 트로피가 달마다 묶여 책이 돼요. 글과 사진을 더하고 PDF로 저장하세요.</p>
+    <div class="bk-years seg" role="group" aria-label="책으로 만들 해" id="bkYears"></div>
+    <div class="stats" id="bkStats"></div>
+    <p class="bk-note" id="bkKeep"></p>
+
+    <h2 class="bk-h">책에 쓸 글</h2>
+    <p class="sub">비워 둔 글은 책에서 저절로 빠져요. 쓰는 대로 저장돼요.</p>
+    <div class="bk-two">
+      <label class="bk-f">책 제목<input type="text" id="bkTitle" maxlength="40"></label>
+      <label class="bk-f">지은이 (선택)<input type="text" id="bkBy" maxlength="30" placeholder="필명도 좋아요"></label>
+    </div>
+    <label class="bk-f">여는 글<textarea id="bkPre" rows="3" placeholder="이 해를 시작할 때의 나는 어떤 사람이었나요?"></textarea></label>
+
+    <div class="bk-months seg" role="group" aria-label="달 고르기" id="bkMonths"></div>
+    <div class="bk-month">
+      <p class="bk-facts" id="bkFacts"></p>
+      <label class="bk-f"><span id="bkMonthL"></span><textarea id="bkMonthT" rows="5" placeholder="이달을 한 장면으로 남긴다면?"></textarea></label>
+      <div class="bk-photo">
+        <img id="bkImg" alt="" hidden>
+        <button class="btn ghost" type="button" id="bkPick"></button>
+        <button class="btn ghost" type="button" id="bkUnpick" hidden>사진 빼기</button>
+        <input type="file" id="bkFile" accept="image/*" hidden>
+      </div>
+      <p class="bk-note">사진 속 촬영 위치 같은 숨은 정보는 저장하기 전에 지워요.</p>
+    </div>
+
+    <label class="bk-f">맺는 글<textarea id="bkEnd" rows="3" placeholder="이 해가 내게 남긴 것은 무엇인가요?"></textarea></label>
+    <label class="bk-f" id="bkNextL"><span></span><textarea id="bkNext" rows="3" placeholder="1년 뒤 이 책을 펼칠 나에게"></textarea></label>
+
+    <h2 class="bk-h">담을 내용</h2>
+    <p class="sub">몸과 부의 기록은 직접 켤 때만 들어가요. 생년월일과 돈의 금액은 켜도 들어가지 않아요.</p>
+    <div class="bk-checks" id="bkParts"></div>
+    <label class="bk-f">책에서 가릴 말<input type="text" id="bkMask" maxlength="300" placeholder="쉼표로 나눠 적기 (예: 이름, 회사 이름)"></label>
+    <p class="bk-note">여기 적은 말은 책 전체에서 ○○로 바뀌어요. 원래 기록은 그대로예요. 사진 속 글자는 가려지지 않아요.</p>
+
+    <h2 class="bk-h">미리보기</h2>
+    <div class="bk-make">
+      <div class="seg" role="group" aria-label="책 크기" id="bkSize"><button type="button" data-s="A5">A5</button><button type="button" data-s="B6">B6</button></div>
+      <button class="btn" type="button" id="bkPrint">인쇄 · PDF로 저장</button>
+      <span class="bk-note" id="bkCount"></span>
+    </div>
+    <div id="bkBook" aria-label="책 미리보기"></div>
+
+    <details class="rules bk-safe">
+      <summary>내 기록은 어디로 가나요?</summary>
+      <ul>
+        <li>글, 사진, 기록은 이 브라우저에만 저장돼요. 이 페이지는 외부 서버에 연결하지 못하게 막혀 있어요.</li>
+        <li>GitHub에는 빈 틀(코드)만 올라가요. PDF와 백업 파일에는 실제 기록이 들어 있으니 저장소 폴더에 넣지 마세요.</li>
+        <li>인쇄소에 맡기면 PDF를 그곳에 보내게 돼요. 보내기 전에 담을 내용과 가릴 말을 확인하세요.</li>
+        <li>브라우저 데이터를 지우면 기록도 사라져요. 아래 ‘능력치·데이터’의 전체 내보내기로 백업하세요.</li>
+      </ul>
+      <button class="btn ghost small" type="button" id="bkWipe"></button>
+    </details>
+  </section>
+
+  <div id="chrome-bottom"></div>
+</div>
+<div id="printRoot" aria-hidden="true"></div>
+<script src="../shared/chrome.js"></script>
+<script src="../shared/backup.js"></script>
+<script src="../shared/lifegame.js"></script>
+<script src="book.js"></script>
+</body>
+</html>

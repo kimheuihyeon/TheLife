@@ -13,10 +13,13 @@ window.LifeGameBackup = (() => {
     'lifegame.wealth.v1',    // 부 (다섯 가지 부 점검, 메꾸기 행동, 무소비 챌린지)
     'lifegame.stock.v1',     // 부 (주가 예측 검증 결과)
     'lifegame.family.v1',    // 가족 (까루 쓰다듬기 기록, 털색)
+    'lifegame.book.v1',      // 책 (여는 글, 달마다의 글, 담을 내용)
+    'lifegame.book.keep.v1', // 책 (해마다 보관한 만다라트·목표·로드맵)
   ];
   // IndexedDB에 저장되는 사진
   const IMAGE_DBS = [
     { db: 'lifegame-wardrobe', store: 'images' },  // 옷장 사진
+    { db: 'lifegame-book', store: 'images' },      // 책 사진
   ];
   // OpenAI 키 같은 비밀값(lifegame.wardrobe.openai)은 일부러 목록에 넣지 않음 → 파일에 절대 안 들어감
 
