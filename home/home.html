@@ -54,6 +54,12 @@ dialog .igrid textarea { grid-column: 1 / -1; }
 dialog .igrid input { flex: none; }
 .hm-history { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
 
+/* 집에 있는 물건 */
+.hm-find { width: 100%; margin: 0 0 14px; }
+#thingSeg button { white-space: nowrap; }
+.hm-bar .seg[hidden] { display: none; }
+.hm-spot { flex: none; font-size: 13px; color: var(--muted); }
+
 /* 되돌리기 안내 — 공통 토스트와 같은 모양, 버튼을 누를 수 있게 */
 .hm-snack { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + 22px); z-index: 21;
   transform: translate(-50%, 24px); opacity: 0; pointer-events: none; width: max-content; max-width: 92vw;
@@ -111,6 +117,20 @@ dialog .igrid input { flex: none; }
       <input type="text" id="bName" placeholder="살 것 (쉼표로 여러 개)" maxlength="120" required aria-label="살 것">
       <button class="btn" type="submit">적기</button>
     </form>
+
+    <h2 id="things">집에 있는 물건</h2>
+    <p class="sub">가구, 가전, 공구처럼 집에 두고 쓰는 것들. 어디에 뒀는지 적어 두면 찾을 때도, 또 사기 전에도 확인할 수 있어요. 물건을 눌러 산 가격과 들인 날을 적으면 부 탭의 자산에 더해져요.</p>
+    <input type="text" class="hm-find" id="tFind" placeholder="물건·장소·메모에서 찾기" maxlength="40" aria-label="집에 있는 물건 찾기" autocomplete="off" hidden>
+    <div class="hm-bar">
+      <div class="seg" role="group" aria-label="둔 곳" id="thingSeg"></div>
+    </div>
+    <ul class="goal-list" id="thingList"></ul>
+    <form class="add" id="thingForm">
+      <input type="text" id="tName" placeholder="물건 (쉼표로 여러 개: 의자 4개, 멀티탭)" maxlength="300" required aria-label="물건 이름">
+      <input type="text" id="tSpot" list="spotOptions" placeholder="둔 곳 (예: 거실)" maxlength="12" aria-label="둔 곳" style="flex:0 1 150px">
+      <button class="btn" type="submit">추가</button>
+    </form>
+    <datalist id="spotOptions"></datalist>
   </section>
 
   <div id="chrome-bottom"></div>
@@ -154,6 +174,25 @@ dialog .igrid input { flex: none; }
   </form>
 </dialog>
 
+<dialog id="thingDlg">
+  <form method="dialog">
+    <h3>집에 있는 물건</h3>
+    <input type="text" id="tdName" maxlength="40" required aria-label="이름" style="width:100%">
+    <div class="igrid">
+      <label>둔 곳<input type="text" id="tdSpot" list="spotOptions" maxlength="12"></label>
+      <label>개수<input type="number" id="tdQty" min="1" max="999" step="1" inputmode="numeric"></label>
+      <label>산 가격 (합계, 선택)<input type="number" id="tdPrice" min="0" step="any" inputmode="decimal"></label>
+      <label>들인 날 (선택)<input type="date" id="tdGot"></label>
+      <textarea id="tdMemo" rows="2" maxlength="120" placeholder="한 줄 메모 (예: 붙박이장 맨 위 칸, 보증서는 서랍)"></textarea>
+    </div>
+    <div class="row">
+      <button class="btn ghost" type="button" id="tdDelete">삭제</button>
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
 <div class="hm-snack" id="hmSnack" role="status" aria-live="polite"></div>
 
 <script src="../shared/chrome.js"></script>
@@ -177,6 +216,8 @@ const splitNames = (s) => s.split(/[,，、\n]/).map((x) => x.trim()).filter(Boo
 const PLACES = [['fridge', '냉장'], ['freezer', '냉동'], ['pantry', '찬장']];
 const PLACE_NAME = Object.fromEntries(PLACES);
 const DEFAULT_CATS = ['욕실', '세탁', '주방', '청소', '위생'];
+const DEFAULT_SPOTS = ['거실', '침실', '주방', '욕실', '현관', '서재', '베란다', '창고'];
+const NO_SPOT = '미정';
 const SOON = 3; // 유통기한이 이 날수 안이면 '임박'
 
 /* ── 저장 ── */
@@ -193,6 +234,9 @@ function load() {
     x.min = Math.max(0, parseInt(x.min, 10) || 0);
     if (!Array.isArray(x.opened)) x.opened = [];
   });
+  s.things = Array.isArray(s.things) ? s.things.filter((x) => x && x.name) : [];
+  s.things.forEach((x) => { x.id ||= uid(); x.qty = Math.max(1, parseInt(x.qty, 10) || 1); x.price = Number(x.price) > 0 ? Number(x.price) : null; });
+  if (typeof s.thingFilter !== 'string') s.thingFilter = 'all';
   if (s.foodFilter !== 'all' && !PLACE_NAME[s.foodFilter]) s.foodFilter = 'all';
   if (typeof s.supFilter !== 'string') s.supFilter = 'all';
   return s;
@@ -341,7 +385,38 @@ function renderBuy() {
   $('copyBuy').hidden = !rows.length;
 }
 
-function render() { renderStats(); renderFood(); renderSupplies(); renderBuy(); }
+const spotOf = (x) => x.spot || NO_SPOT;
+function renderThings() {
+  // 장소는 기본 순서대로, 직접 적은 장소는 그 뒤, 안 적은 것은 맨 끝
+  const rank = (s) => { const i = DEFAULT_SPOTS.indexOf(s); return s === NO_SPOT ? 999 : i < 0 ? 99 : i; };
+  const bySpot = (a, b) => rank(a) - rank(b) || a.localeCompare(b);
+  const spots = [...new Set(state.things.map(spotOf))].sort(bySpot);
+  if (state.thingFilter !== 'all' && !spots.includes(state.thingFilter)) state.thingFilter = 'all';
+  const f = state.thingFilter;
+  $('thingSeg').innerHTML = [['all', '전체', state.things.length], ...spots.map((s) => [s, s, state.things.filter((x) => spotOf(x) === s).length])]
+    .map(([k, name, c]) => `<button type="button" data-f="${esc(k)}" aria-pressed="${f === k}">${esc(name)}<small>${c}</small></button>`).join('');
+  $('thingSeg').hidden = spots.length < 2;
+  $('spotOptions').innerHTML = [...new Set([...spots.filter((s) => s !== NO_SPOT), ...DEFAULT_SPOTS])].map((s) => `<option value="${esc(s)}">`).join('');
+  $('tFind').hidden = !state.things.length;
+
+  // 찾는 중이면 장소 필터와 상관없이 집 전체에서 찾음
+  const q = state.things.length ? $('tFind').value.trim().toLowerCase() : '';
+  const list = state.things
+    .filter((x) => (q ? [x.name, spotOf(x), x.memo].some((v) => String(v || '').toLowerCase().includes(q)) : f === 'all' || spotOf(x) === f))
+    .sort((a, b) => bySpot(spotOf(a), spotOf(b)) || a.name.localeCompare(b.name));
+  $('thingList').innerHTML = list.length ? list.map((x) => {
+    const meta = [x.got ? `${x.got.replace(/-/g, '.')}부터` : '', x.memo || ''].filter(Boolean).join(' · ');
+    return `<li class="goal" data-id="${esc(x.id)}">
+      <button type="button" class="hm-open" data-edit>
+        <div class="gtitle">${esc(x.name)}${x.qty > 1 ? `<span class="hm-qty">${x.qty}개</span>` : ''}</div>
+        ${meta ? `<div class="gmeta">${esc(meta)}</div>` : ''}
+      </button>
+      ${q || f === 'all' ? `<span class="hm-spot">${esc(spotOf(x))}</span>` : ''}
+    </li>`;
+  }).join('') : `<li class="empty">${q ? '집에 없는 것 같아요. 다른 이름으로도 찾아보세요.' : '아직 적은 물건이 없어요. 지금 있는 방에서 보이는 것부터 적어 보세요.'}</li>`;
+}
+
+function render() { renderStats(); renderFood(); renderSupplies(); renderBuy(); renderThings(); }
 
 /* ── 냉장고·찬장 ── */
 $('foodSeg').addEventListener('click', (e) => {
@@ -460,6 +535,61 @@ $('buyList').addEventListener('click', (e) => {
     snack(bought ? `${item.name} 샀음` : `${item.name} 지움`, actions);
   }
 });
+/* ── 집에 있는 물건 ── */
+$('thingSeg').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-f]'); if (!b) return;
+  state.thingFilter = b.dataset.f; $('tFind').value = ''; save(); renderThings();
+});
+$('tFind').addEventListener('input', renderThings);
+$('thingForm').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const names = splitNames($('tName').value);
+  if (!names.length) return;
+  const typed = $('tSpot').value.trim();
+  const spot = typed || (state.thingFilter !== 'all' && state.thingFilter !== NO_SPOT ? state.thingFilter : '');
+  const dup = [], added = [];
+  names.forEach((raw) => {
+    const m = raw.match(/^(.+?)\s+(\d{1,3})\s*개$/);  // "의자 4개" → 의자, 4
+    const name = (m ? m[1] : raw).slice(0, 40), qty = m ? Math.max(1, +m[2]) : 1;
+    const same = state.things.find((x) => x.name === name);
+    if (same) dup.push(`${name}(${spotOf(same)})`);
+    added.push({ id: uid(), name, spot: spot === NO_SPOT ? '' : spot, qty, got: '', memo: '' });
+  });
+  state.things.push(...added);
+  // 방금 넣은 물건이 필터에 가려지지 않게
+  if (state.thingFilter !== 'all' && state.thingFilter !== spotOf(added[0])) state.thingFilter = 'all';
+  $('tName').value = ''; $('tFind').value = '';
+  save(); render(); $('tName').focus();
+  const ids = added.map((x) => x.id);
+  snack(dup.length ? `이미 있던 물건: ${dup.join(', ')}` : `${added.length}가지 추가함`,
+    [{ label: '되돌리기', run: () => { state.things = state.things.filter((x) => !ids.includes(x.id)); save(); render(); } }]);
+});
+let editingThing = null;
+$('thingList').addEventListener('click', (e) => {
+  const li = e.target.closest('[data-id]'); if (!li || !e.target.closest('[data-edit]')) return;
+  const x = state.things.find((t) => t.id === li.dataset.id); if (!x) return;
+  editingThing = x.id;
+  $('tdName').value = x.name; $('tdSpot').value = x.spot || ''; $('tdQty').value = x.qty; $('tdGot').value = x.got || ''; $('tdPrice').value = x.price || ''; $('tdMemo').value = x.memo || '';
+  $('thingDlg').returnValue = '';
+  $('thingDlg').showModal();
+});
+$('thingDlg').addEventListener('close', () => {
+  if ($('thingDlg').returnValue !== 'ok') return;
+  const x = state.things.find((t) => t.id === editingThing); if (!x) return;
+  const spot = $('tdSpot').value.trim();
+  x.name = $('tdName').value.trim() || x.name; x.spot = spot === NO_SPOT ? '' : spot;
+  x.qty = Math.max(1, Math.min(999, parseInt($('tdQty').value, 10) || 1));
+  x.price = Number($('tdPrice').value) > 0 ? Number($('tdPrice').value) : null;
+  x.got = $('tdGot').value; x.memo = $('tdMemo').value.trim();
+  save(); render();
+});
+$('tdDelete').addEventListener('click', () => {
+  $('thingDlg').close('cancel');
+  const i = state.things.findIndex((t) => t.id === editingThing); if (i < 0) return;
+  const [item] = state.things.splice(i, 1); save(); render();
+  snack(`${item.name} 삭제함`, [{ label: '되돌리기', run: () => { state.things.splice(i, 0, item); save(); render(); } }]);
+});
+
 $('copyBuy').addEventListener('click', async () => {
   const names = [...state.supplies.filter(isLow).map((x) => x.name), ...state.buy.map((b) => b.name)];
   const text = names.map((n) => `- ${n}`).join('\n');

@@ -118,6 +118,140 @@
 .ws-five button { min-width: 30px; padding: 4px 0 !important; }
 @media (max-width: 400px) { .ws-five button { min-width: 26px; } }
 
+/* 나의 재무제표 */
+.fi-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.fi-bar .wl-month { margin: 0; }
+.fi-bar .grp { display: flex; gap: 8px; align-items: center; }
+.fi-bar select { padding: 6px 10px; font-size: 14px; }
+.fi-bar .btn { padding: 7px 14px; }
+.fi-carry { margin: 0 0 16px; }
+.fi-carry[hidden] { display: none; }
+.fi-fig { margin: 0; min-width: 0; }
+.fi-fig figcaption { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-family: var(--serif); font-size: 20px; margin-bottom: 2px; }
+.fi-fig figcaption small { font-family: var(--sans); font-size: 13px; color: var(--muted); }
+.fi-fig p { font-size: 13px; color: var(--muted); margin: 0 0 8px; }
+.fi-fig svg { width: 100%; display: block; }
+.fi-fig .hd { font-size: 12px; fill: var(--muted); }
+.fi-fig .nm { font-size: 13px; fill: var(--ink); }
+.fi-fig .am { font-size: 13px; font-weight: 600; fill: var(--ink); font-variant-numeric: tabular-nums; }
+.fi-fig .c0 { fill: color-mix(in srgb, var(--ink) 8%, var(--bg)); }
+.fi-fig .c1 { fill: color-mix(in srgb, var(--ink) 14%, var(--bg)); }
+.fi-fig .c2 { fill: color-mix(in srgb, var(--ink) 20%, var(--bg)); }
+.fi-fig .c3 { fill: color-mix(in srgb, var(--ink) 26%, var(--bg)); }
+.fi-fig .bal { fill: color-mix(in srgb, var(--clay) 38%, var(--bg)); }
+.fi-fig .gap { fill: none; stroke: var(--clay); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.fi-fig .ghost { fill: none; stroke: var(--faint); stroke-dasharray: 4 4; }
+
+.fi-bridge { display: grid; grid-template-columns: repeat(4, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); margin: 22px 0 6px; }
+.fi-bridge div { padding: 12px 10px 12px 0; min-width: 0; font-size: 12px; color: var(--muted); }
+.fi-bridge b { display: block; font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.fi-bridge .hot b { color: var(--clay); }
+@media (max-width: 560px) { .fi-bridge { grid-template-columns: 1fr 1fr; } }
+
+.fi-cards { margin-top: 24px; }
+.fi-cat { border-top: 1px solid var(--line); padding: 9px 0 4px; }
+.fi-cat .h { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; font-weight: 600; }
+.fi-cat .h span:last-child { font-variant-numeric: tabular-nums; }
+.fi-cat .d { font-size: 12px; color: var(--muted); }
+.fi-item { display: flex; align-items: center; gap: 6px; font-size: 14px; padding: 4px 0; }
+.fi-item .n { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fi-item input { flex: 0 0 132px; width: 132px; padding: 6px 10px; text-align: right; font-variant-numeric: tabular-nums; }
+.fi-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; border-top: 1px solid var(--line); padding: 12px 0 8px; }
+.fi-add input, .fi-add select { width: 100%; min-width: 0; font-size: 14px; }
+.fi-add > :first-child, .fi-add > select { grid-column: 1 / -1; }
+
+.fi-ratio { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; margin-top: 24px; border-top: 1px solid var(--line); }
+.fi-ratio > div { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.fi-ratio .t { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-weight: 600; }
+.fi-ratio .t b { font-family: var(--serif); font-weight: 400; font-size: 24px; white-space: nowrap; }
+.fi-ratio .f { font-size: 12px; color: var(--clay); }
+.fi-ratio p { font-size: 13px; color: var(--muted); margin: 4px 0 0; }
+@media (max-width: 560px) { .fi-ratio { grid-template-columns: 1fr; } }
+.fi-trend { margin-top: 24px; }
+.fi-trend svg { width: 100%; max-width: 620px; display: block; }
+.fi-trend .b { fill: var(--ink); opacity: .7; }
+.fi-trend .b.on { fill: var(--clay); opacity: 1; }
+.fi-trend line { stroke: var(--line); }
+.fi-trend text { font-size: 12px; fill: var(--muted); }
+.fi-know { margin-top: 20px; font-size: 14px; }
+.fi-know summary { cursor: pointer; }
+.fi-know dt { font-weight: 600; margin-top: 12px; }
+.fi-know dd { margin: 2px 0 0; color: var(--muted); }
+
+/* 물건과 감가상각 */
+.ph-src { display: grid; gap: 12px; margin: 18px 0; }
+.ph-src .l { display: flex; justify-content: space-between; gap: 10px; font-size: 14px; }
+.ph-src .l a { color: var(--ink); }
+.ph-src .l span { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.ph-src .l b { color: var(--ink); font-weight: 600; }
+.ph-src .bar { height: 10px; background: var(--line); border-radius: 999px; overflow: hidden; margin-top: 4px; }
+.ph-src .bar i { display: block; height: 100%; background: var(--clay); border-radius: 999px; }
+.ph-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.ph-item .n { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 500; }
+.ph-item .n small, .ph-item .v small { display: block; font-weight: 400; font-size: 12px; color: var(--muted); }
+.ph-item .v { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ph-item input { flex: 0 0 104px; width: 104px; padding: 6px 10px; text-align: right; font-size: 14px; }
+.ph-list { border-top: 1px solid var(--line); margin-top: 14px; }
+.ph-more { margin-top: 12px; }
+.ph-set { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 14px; margin: 12px 0; }
+.ph-set label { min-width: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.ph-set input, .ph-set select { box-sizing: border-box; min-width: 0; width: 100%; flex: none; }
+.ph-on { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.fi-auto { font-size: 14px; display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; }
+.fi-auto a { color: var(--ink); }
+
+/* 투자 장부 */
+.iv-wage { display: grid; grid-template-columns: repeat(3, 1fr) auto; gap: 10px 14px; align-items: end; background: var(--surface); border-radius: 16px; padding: 16px; }
+.iv-wage label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.iv-wage input, dialog .igrid input { width: 100%; flex: none; }
+.iv-wage .r { font-size: 13px; color: var(--muted); }
+.iv-wage .r b { display: block; font-family: var(--serif); font-weight: 400; font-size: 24px; color: var(--ink); white-space: nowrap; }
+.iv-wage p { grid-column: 1 / -1; margin: 0; font-size: 12px; color: var(--muted); }
+@media (max-width: 680px) { .iv-wage { grid-template-columns: 1fr 1fr; } }
+.iv-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 20px 0 14px; font-size: 14px; color: var(--muted); }
+.iv-card { padding-bottom: 14px; }
+.iv-card.stop { opacity: .6; }
+.iv-card h3 span { min-width: 0; overflow-wrap: anywhere; }
+.iv-card h3 small { white-space: nowrap; }
+.iv-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0; }
+.iv-nums div { font-size: 12px; color: var(--muted); }
+.iv-nums b { display: block; font-size: 17px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.iv-card svg { width: 100%; display: block; }
+.iv-card svg .z { stroke: var(--faint); }
+.iv-card svg .now { stroke: var(--faint); stroke-dasharray: 2 3; }
+.iv-card svg .p { stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 5 4; fill: none; }
+.iv-card svg .a { stroke: var(--clay); stroke-width: 2.25; fill: none; }
+.iv-card svg text { font-size: 11px; fill: var(--muted); }
+.iv-card .m { font-size: 13px; color: var(--muted); margin: 6px 0 10px; overflow-wrap: anywhere; }
+.iv-card .m b { color: var(--clay); font-weight: 600; }
+.iv-card .acts { display: flex; gap: 8px; }
+.iv-card .acts .btn { padding: 6px 14px; font-size: 13px; }
+.iv-prev { font-size: 14px; background: var(--surface); border-radius: 10px; padding: 10px 12px; margin: 0; }
+#ivRevDlg .seg { margin-top: 4px; }
+
+/* 100세까지의 돈 */
+.lf-in label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); min-width: 0; }
+.lf-in input, .lf-in select { width: 100%; flex: none; min-width: 0; padding: 9px 10px; }
+.lf-in .g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; padding-bottom: 8px; align-items: end; }
+.lf-in .w { grid-column: 1 / -1; }
+.lf-in .note { font-size: 12px; color: var(--muted); margin: 0 0 8px; }
+.lf-in h3 { margin-bottom: 10px; }
+.lf-say { border-left: 2px solid var(--clay); padding-left: 16px; margin: 26px 0 0; }
+.lf-say .t { font-family: var(--serif); font-size: 21px; line-height: 1.5; }
+.lf-say p { margin: 4px 0 0; font-size: 14px; color: var(--muted); }
+.lf-fig { margin-top: 18px; }
+.lf-fig svg { width: 100%; max-width: 460px; display: block; }
+.lf-fig .z, .lf-fig .r { stroke: var(--line); }
+.lf-fig .r { stroke-dasharray: 3 4; stroke: var(--faint); }
+.lf-fig .a { fill: none; stroke: var(--clay); stroke-width: 2.25; stroke-linejoin: round; }
+.lf-fig .b { fill: none; stroke: var(--muted); stroke-width: 1.75; stroke-dasharray: 5 4; stroke-linejoin: round; }
+.lf-fig .d { fill: var(--ink); }
+.lf-fig text { font-size: 11px; fill: var(--muted); }
+.lf-tab { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; font-variant-numeric: tabular-nums; }
+.lf-tab th, .lf-tab td { text-align: right; padding: 6px 0 6px 8px; border-bottom: 1px solid var(--line); font-weight: 400; }
+.lf-tab th { color: var(--muted); font-size: 12px; }
+.lf-tab :first-child { text-align: left; padding-left: 0; }
+
 /* 주가 예측 검증 */
 .st-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 16px; }
 .st-bar .hint { margin: 0; }
@@ -193,6 +327,93 @@
     </form>
     <div class="chips" id="chips"></div>
 
+    <h2 id="finance">나의 재무제표</h2>
+    <p class="sub">BS는 월말에 찍은 사진이고, PL은 한 달을 담은 영상이에요. 한 달에 한 번 적으면 번 돈이 어떻게 자산으로 쌓이는지 이어서 보여요. 금액은 이 브라우저에만 저장돼요. 계좌번호는 적지 마세요.</p>
+    <div class="fi-bar">
+      <div class="wl-month">
+        <button type="button" id="fPrev" aria-label="지난 달">‹</button>
+        <b id="fLabel"></b>
+        <button type="button" id="fNext" aria-label="다음 달">›</button>
+      </div>
+      <div class="grp">
+        <select id="fCur" aria-label="통화"><option value="JPY">엔</option><option value="KRW">원</option><option value="USD">달러</option></select>
+        <button class="btn ghost" type="button" id="fHide"></button>
+      </div>
+    </div>
+    <button class="btn fi-carry" type="button" id="fCarry" hidden></button>
+    <div class="wl-cards" id="fFigs"></div>
+    <div class="fi-bridge" id="fBridge"></div>
+    <p class="hint" id="fBridgeNote"></p>
+    <div class="wl-cards fi-cards" id="fCards"></div>
+    <div class="fi-ratio" id="fRatio"></div>
+    <div class="fi-trend" id="fTrend"></div>
+    <details class="fi-know">
+      <summary>헷갈리기 쉬운 것들</summary>
+      <dl>
+        <dt>대출 원금을 갚은 돈은 지출일까?</dt><dd>아니에요. 현금과 빚이 같은 만큼 줄어서 순자산은 그대로예요. PL에는 이자만 적어요.</dd>
+        <dt>주식을 산 돈은 지출일까?</dt><dd>아니에요. 현금이 투자로 자리를 옮긴 것이라 BS 안에서만 움직여요.</dd>
+        <dt>아직 안 판 주식이 올랐다면?</dt><dd>BS의 투자 금액을 지금 시세로 고쳐요. 여기서는 PL에 적지 않고, 위의 '시세 변동 등'으로 따로 보여줘요.</dd>
+        <dt>카드값은 어디에?</dt><dd>쓴 날 PL의 지출에 적고, 월말에 아직 안 빠져나간 금액은 BS의 '1년 안에 갚을 빚'에 적어요. 빠져나갈 때 지출에 또 적으면 두 번 세게 돼요.</dd>
+        <dt>물건을 사면 지출일까, 자산일까?</dt><dd>둘 다 보여요. PL에는 산 달에 나간 돈을 지출로 적고, BS에는 물건의 지금 값이 자산으로 더해져요. 그 뒤로 줄어드는 값은 '물건 값 변화'로 보이니 감가상각을 지출에 또 적지 않아요.</dd>
+        <dt>집과 차도 자산일까?</dt><dd>팔면 돈이 되니 자산이에요. 다만 유지비가 들고 바로 현금으로 바꾸기 어려워서 투자와 나눠 적어요.</dd>
+      </dl>
+    </details>
+
+    <h2 id="goods">물건과 감가상각</h2>
+    <p class="sub">옷장, 소지품, 집에 적은 물건을 모아 지금 값을 계산해요. 산 날부터 쓸 수 있는 기간 동안 매달 같은 만큼 값이 줄어든다고 봐요. 위 재무제표의 달을 바꾸면 그 달 기준으로 보여요.</p>
+    <div id="phBox"></div>
+    <details class="fi-know">
+      <summary>감가상각 기준 바꾸기</summary>
+      <p class="hint">몇 년 쓰면 값이 바닥나는지 적어요. 0으로 적으면 값이 줄지 않아요. 처음 숫자는 어림한 값이에요.</p>
+      <div class="ph-set" id="phSet"></div>
+      <label class="ph-on"><input type="checkbox" id="phOn"> 물건의 지금 값을 BS의 '쓰는 자산'에 자동으로 더하기</label>
+    </details>
+
+    <h2 id="invest">투자 장부</h2>
+    <p class="sub">돈과 시간을 들인 일을 적으면 언제 본전인지 계산해요. 석 달 뒤에 실제 효과를 적어 예상과 비교해요. 가족·휴식·취미는 이익을 내려고 하는 일이 아니니 여기에 적지 않아도 돼요.</p>
+    <div class="iv-wage">
+      <label>세후 월수입<input type="text" id="ivInc" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+      <label>일 때문에 쓰는 돈 (월)<input type="text" id="ivCost" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0"></label>
+      <label>일에 쓰는 시간 (월)<input type="text" id="ivHours" inputmode="decimal" maxlength="6" autocomplete="off" placeholder="근무+통근+준비"></label>
+      <div class="r">실질 시급<b id="ivWage">–</b></div>
+      <p id="ivWageNote"></p>
+    </div>
+    <div class="iv-head"><span id="ivSum"></span><button class="btn" type="button" id="ivAdd">투자 추가</button></div>
+    <div class="wl-cards" id="ivCards"></div>
+
+    <h2 id="lifemoney">100세까지의 돈</h2>
+    <p class="sub">100세 생일에 정한 만큼만 사회에 돌려주고 나머지는 다 쓰고 떠난다면, 얼마를 모으고 얼마를 쓰게 될지 계산해요. 결과는 모두 물가를 뺀 지금 돈의 가치로 보여요. 가정에 따른 계산이고 투자 조언이 아니에요.</p>
+    <div class="wl-cards lf-in" id="lfIn">
+      <div class="wl-card"><h3><span>지금과 은퇴</span></h3><div class="g">
+        <label>지금 모은 돈<input type="text" id="lfStart" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <label>은퇴할 나이<input type="text" id="lfRetire" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="65"></label>
+        <label>세후 월수입<input type="text" id="lfInc" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <label>월 지출<input type="text" id="lfOut" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <label>은퇴 뒤 월 지출<input type="text" id="lfOut2" inputmode="decimal" maxlength="20" autocomplete="off"></label>
+        <label>월 연금 (지금 가치)<input type="text" id="lfPen" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0"></label>
+        <label class="w">연금 받는 나이<input type="text" id="lfPAge" inputmode="numeric" maxlength="3" autocomplete="off" placeholder="65"></label>
+      </div><p class="note" id="lfSrc"></p></div>
+      <div class="wl-card"><h3><span>공부 투자</span></h3><div class="g">
+        <label>한 달에 쓸 돈<input type="text" id="lfSm" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0"></label>
+        <label>한 달에 쓸 시간<input type="text" id="lfSh" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="0"></label>
+        <label>몇 년 동안<input type="text" id="lfSy" inputmode="decimal" maxlength="4" autocomplete="off" placeholder="0"></label>
+        <label>끝난 뒤 늘어날 월수입<input type="text" id="lfSg" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="0"></label>
+      </div><p class="note">오늘 시작해서, 늘어난 수입이 은퇴할 때까지 이어진다고 봐요. 돈은 위 월 지출에 없는 것만 적어요. 시간은 투자 장부의 실질 시급으로 바꿔 공부 ROI에만 넣어요.</p></div>
+      <div class="wl-card"><h3><span>사회 환원</span></h3><div class="g">
+        <label>100세에 돌려줄 돈<input type="text" id="lfLeg" inputmode="decimal" maxlength="20" autocomplete="off" placeholder="예: 5천만"></label>
+        <label>통화<select id="lfLegCur"><option value="KRW">원</option><option value="JPY">엔</option><option value="USD">달러</option></select></label>
+        <label class="w">금액의 뜻<select id="lfLegReal"><option value="1">지금 가치만큼 (물가만큼 늘려서 환원)</option><option value="0">적은 액수 그대로</option></select></label>
+        <label class="w" id="lfFxWrap"><span id="lfFxLab">환율</span><input type="text" id="lfFx" inputmode="decimal" maxlength="10" autocomplete="off"></label>
+      </div></div>
+      <div class="wl-card"><h3><span>물가와 수익률</span></h3><div class="g">
+        <label class="w">해마다 오르는 물가<select id="lfMode"></select></label>
+        <label class="w" id="lfOwnWrap">직접 정한 물가 (%)<input type="text" id="lfOwn" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="2"></label>
+        <label>투자 수익률 (연 %)<input type="text" id="lfRet" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="3"></label>
+        <label>월급 인상률 (연 %)<input type="text" id="lfUp" inputmode="decimal" maxlength="5" autocomplete="off" placeholder="물가만큼"></label>
+      </div><p class="note" id="lfRate"></p></div>
+    </div>
+    <div id="lfOutBox"></div>
+
     <h2>무소비 챌린지</h2>
     <p class="sub">돈을 하나도 쓰지 않은 날을 달력에 칠해요. 한 번 누르면 무소비, 두 번 누르면 쓴 날, 세 번 누르면 지워져요.</p>
     <div class="wl-month">
@@ -230,6 +451,51 @@ python stock_forecast.py 7203.T=토요타 9983.T=패스트리테일링</pre>
 
   <div id="chrome-bottom"></div>
 </div>
+
+<dialog id="ivDlg">
+  <form method="dialog">
+    <h3 id="ivTitle">투자 추가</h3>
+    <input type="text" id="ivName" maxlength="40" required placeholder="이름 (예: 식기세척기, 자격증 공부)" aria-label="이름" autocomplete="off" style="width:100%">
+    <span class="lbl">들인 것 (처음 한 번)</span>
+    <div class="igrid" style="margin-top:0">
+      <label>돈<input type="text" id="ivMoney" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off"></label>
+      <label>시간<input type="text" id="ivTime" inputmode="decimal" maxlength="6" placeholder="0" autocomplete="off"></label>
+    </div>
+    <span class="lbl">한 달에 기대하는 효과</span>
+    <div class="igrid" style="margin-top:0">
+      <label>더 벌거나 아끼는 돈<input type="text" id="ivGm" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off"></label>
+      <label>아끼는 시간<input type="text" id="ivGh" inputmode="decimal" maxlength="6" placeholder="0" autocomplete="off"></label>
+      <label>유지비<input type="text" id="ivUp" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off"></label>
+      <label>효과가 가는 기간 (년)<input type="number" id="ivYears" min="1" max="20" step="1" inputmode="numeric" required></label>
+      <label style="grid-column:1/-1">시작한 날<input type="date" id="ivDate" required></label>
+    </div>
+    <p class="iv-prev" id="ivPrev" role="status"></p>
+    <div class="row">
+      <button class="btn ghost" type="button" id="ivDel">삭제</button>
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ivRevDlg">
+  <form method="dialog">
+    <h3 id="ivRevTitle">실제 효과</h3>
+    <p class="sub" style="margin:0 0 4px;font-size:13px">요즘 한 달 기준으로 적어요. 아낀 시간은 다른 데 실제로 쓴 만큼만 적어요.</p>
+    <div class="igrid">
+      <label>더 벌거나 아낀 돈<input type="text" id="ivRm" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off"></label>
+      <label>아낀 시간<input type="text" id="ivRh" inputmode="decimal" maxlength="6" placeholder="0" autocomplete="off"></label>
+      <label style="grid-column:1/-1">유지비<input type="text" id="ivRu" inputmode="decimal" maxlength="20" placeholder="0" autocomplete="off"></label>
+    </div>
+    <p class="iv-prev" id="ivRevPrev" role="status"></p>
+    <span class="lbl">앞으로</span>
+    <div class="seg" role="group" aria-label="앞으로" id="ivAct"></div>
+    <div class="row">
+      <button class="btn ghost" value="cancel" formnovalidate>취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
 
 <script src="../shared/chrome.js"></script>
 <script src="../shared/backup.js"></script>
@@ -291,6 +557,25 @@ const WS_VAL = [
 ];
 const WS_RANGE = Object.fromEntries([...WS_NUM.map((x) => [x.id, [0, x.max]]), ...WS_VAL.concat(CONV).map((x) => [x.id, [1, 5]]), ...RET.map((x) => [x.id, [0, 2]])]);
 
+// 나의 재무제표 — BS(월말 잔액)와 PL(한 달 흐름)의 칸과 뜻
+const FIN = {
+  asset: { name: '자산', sub: '가진 것', st: 'bs', cats: [['cash', '현금·예금', '바로 꺼내 쓸 수 있는 돈'], ['invest', '투자', '주식·펀드·채권처럼 불어나길 기대하는 돈'], ['locked', '묶인 돈', '연금·보증금처럼 당장은 못 꺼내는 돈'], ['use', '쓰는 자산', '집·차처럼 쓰면서 가진 것']] },
+  debt: { name: '부채', sub: '갚을 것', st: 'bs', cats: [['short', '1년 안에 갚을 빚', '카드값·단기 대출'], ['long', '오래 갚을 빚', '주택 대출·학자금의 남은 원금']] },
+  income: { name: '수입', sub: '들어온 돈', st: 'pl', cats: [['work', '일해서 번 돈', '월급·상여·부업, 세금 뗀 뒤 금액'], ['asset', '자산이 번 돈', '이자·배당·임대료'], ['other', '그 밖의 수입', '용돈·환급처럼 가끔 생기는 돈']] },
+  cost: { name: '지출', sub: '나간 돈', st: 'pl', cats: [['fixed', '고정비', '월세·통신비·구독처럼 매달 같은 돈'], ['flex', '변동비', '식비·쇼핑처럼 조절할 수 있는 돈'], ['grow', '나에게 쓴 돈', '배움·건강처럼 다음을 위해 쓴 돈'], ['interest', '이자', '빚을 쓰는 값, 원금은 빼고 적기']] },
+};
+const FIN_KEYS = Object.keys(FIN);
+const LF_NUM = ['start', 'retire', 'inc', 'out', 'out2', 'pen', 'pAge', 'sm', 'sh', 'sy', 'sg', 'leg', 'fx', 'own', 'ret', 'up'];
+// 물가: 2016–2025년 연간 상승률의 평균, 최근 5년은 2021–2025년 (출처: 일본·한국 inflationtool.com, 미국 usinflationcalculator.com)
+// 환율: 2026년 12월 24일 한국수출입은행 매매기준율. 1년에 한 번쯤 이 숫자들만 새로 고치면 돼요.
+const PRICE = { JPY: { name: '일본', y10: 1.4, y5: 2.6, goal: 2 }, KRW: { name: '한국', y10: 2.2, y5: 3.2, goal: 2 }, USD: { name: '미국', y10: 3.2, y5: 4.5, goal: 2 } };
+const TO_KRW = { KRW: 1, JPY: 8.2679, USD: 1338.2 };
+const TO_KRW_ALL = { ...TO_KRW, EUR: 1428.39 };
+// 물건의 갈래와 쓸 수 있는 기간(년). 0은 값이 줄지 않음
+const PH_LIFE = [['device', '기기', 4], ['home', '가구·가전·살림', 7], ['vehicle', '탈것', 6], ['gear', '옷', 4], ['shoes', '신발', 3], ['acc', '가방·소품', 5], ['sport', '운동용품', 5], ['book', '책', 5], ['collect', '컬렉션', 0], ['etc', '기타', 5]];
+const PH_SRC = { wardrobe: ['옷장', '../wardrobe/wardrobe.html'], inv: ['소지품', '../inventory/inventory.html'], home: ['집', '../home/home.html#things'] };
+const CUR_NAME = { KRW: '원', JPY: '엔', USD: '달러' };
+
 /* ── 저장 ── */
 function load() {
   let s;
@@ -312,11 +597,40 @@ function load() {
     if (Object.keys(o).length) work[m] = o;
   }
   s.work = work;
+  // 재무제표: { cur, hide, months: { 'YYYY-MM': [{ id, side, cat, name, amt }] } }
+  const f = s.fin && typeof s.fin === 'object' ? s.fin : {}, months = {};
+  for (const [m, rows] of Object.entries(f.months && typeof f.months === 'object' ? f.months : {})) {
+    if (!/^\d{4}-\d{2}$/.test(m) || !Array.isArray(rows)) continue;
+    const ok = rows.filter((r) => r && r.name && FIN[r.side]?.cats.some((c) => c[0] === r.cat) && Number.isFinite(r.amt) && r.amt >= 0)
+      .map((r) => ({ id: /^[a-z0-9]+$/i.test(r.id) ? r.id : uid(), side: r.side, cat: r.cat, name: String(r.name).slice(0, 30), amt: r.amt }));
+    if (ok.length) months[m] = ok;
+  }
+  // 물건: { on, cur, res, life: { 갈래: 년 }, over: { '출처:id': { v, date } } } — 물건 자체는 각 탭의 기록을 읽기만 함
+  const h = s.phys && typeof s.phys === 'object' ? s.phys : {}, hl = {}, ho = {};
+  for (const [k, , d] of PH_LIFE) hl[k] = Number.isFinite(h.life?.[k]) && h.life[k] >= 0 && h.life[k] <= 100 ? h.life[k] : d;
+  for (const [k, o] of Object.entries(h.over && typeof h.over === 'object' ? h.over : {})) if (o && Number.isFinite(o.v) && o.v >= 0 && day(o.date)) ho[k] = { v: o.v, date: o.date, cur: TO_KRW[o.cur] ? o.cur : 'JPY' };
+  s.phys = { on: h.on !== false, cur: TO_KRW[h.cur] ? h.cur : 'JPY', res: Number.isFinite(h.res) && h.res >= 0 && h.res <= 100 ? h.res : 10, life: hl, over: ho };
+  // 100세까지의 돈: 빈 칸은 null로 두고 위 기록이나 기본값을 씀
+  const lv = s.life && typeof s.life === 'object' ? s.life : {}, life = {};
+  for (const k of LF_NUM) life[k] = Number.isFinite(lv[k]) && (k === 'start' || k === 'ret' || k === 'up' || k === 'own' || lv[k] >= 0) ? lv[k] : null;
+  life.legCur = ['JPY', 'KRW', 'USD'].includes(lv.legCur) ? lv.legCur : 'KRW';
+  life.legReal = lv.legReal !== false;
+  life.mode = ['y10', 'goal', 'y5', 'own'].includes(lv.mode) ? lv.mode : 'y10';
+  s.life = life;
+  s.fin = { cur: ['JPY', 'KRW', 'USD'].includes(f.cur) ? f.cur : 'JPY', hide: !!f.hide, months };
+  // 투자 장부: { inc, cost, hours, items: [{ id, name, date, years, money, time, gm, gh, up, reviews: [{ date, gm, gh, up, act }] }] }
+  const v = s.invest && typeof s.invest === 'object' ? s.invest : {}, pos = (x) => (Number.isFinite(x) && x > 0 ? x : 0), day = (x) => /^\d{4}-\d{2}-\d{2}$/.test(x);
+  s.invest = { inc: Number.isFinite(v.inc) && v.inc >= 0 ? v.inc : null, cost: pos(v.cost), hours: pos(v.hours),
+    items: (Array.isArray(v.items) ? v.items : []).filter((x) => x && x.name && day(x.date)).map((x) => ({
+      id: /^[a-z0-9]+$/i.test(x.id) ? x.id : uid(), name: String(x.name).slice(0, 40), date: x.date, years: Math.max(1, Math.min(20, Math.round(x.years) || 3)),
+      money: pos(x.money), time: pos(x.time), gm: pos(x.gm), gh: pos(x.gh), up: pos(x.up),
+      reviews: (Array.isArray(x.reviews) ? x.reviews : []).filter((r) => r && day(r.date)).slice(-20).map((r) => ({ date: r.date, gm: pos(r.gm), gh: pos(r.gh), up: pos(r.up), act: ['keep', 'grow', 'stop'].includes(r.act) ? r.act : 'keep' })) })) };
   return s;
 }
+let phCache = {}, phItems = [], phAll = false;
 let state = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} document.dispatchEvent(new Event('lifegame:changed')); };
-let oMonth = monthOf(today()), wMonth = monthOf(today()), nMonth = monthOf(today());
+const save = () => { phCache = {}; try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} document.dispatchEvent(new Event('lifegame:changed')); };
+let oMonth = monthOf(today()), wMonth = monthOf(today()), nMonth = monthOf(today()), fMonth = monthOf(today());
 
 /* ── 점수 ── */
 // 한 부의 점수: 문장 4개 × (0·1·2) → 0–10, 아직 답이 없으면 null
@@ -541,6 +855,532 @@ $('chips').addEventListener('click', (e) => {
   save(); renderAll();
 });
 
+/* ── 나의 재무제표 ── */
+const finRows = (m) => state.fin.months[m] || [];
+function finOf(m) {
+  const rows = finRows(m), sum = (side, cat) => rows.filter((r) => r.side === side && (!cat || r.cat === cat)).reduce((a, r) => a + r.amt, 0);
+  const bs = rows.some((r) => FIN[r.side].st === 'bs'), goods = bs && state.phys.on ? phOf(m).now : 0;  // 물건의 지금 값은 '쓰는 자산'에 더함
+  const all = (side, cat) => sum(side, cat) + (side === 'asset' && (!cat || cat === 'use') ? goods : 0);
+  return { sum: all, goods, bs, pl: rows.some((r) => FIN[r.side].st === 'pl'),
+    net: all('asset') - sum('debt'), left: sum('income') - sum('cost') };
+}
+const curUnit = (t) => ({ JPY: t + '엔', KRW: t + '원', USD: '$' + t }[state.fin.cur]);
+// 줄여 쓴 금액: 1억 2,300만엔처럼 만 단위까지. 가리기를 켜면 숫자 대신 점
+function won(v, plus) {
+  if (state.fin.hide) return '•••';
+  const a = Math.abs(v), sg = v < 0 ? '−' : plus && v > 0 ? '+' : '';
+  if (state.fin.cur === 'USD' || a < 1e4) return sg + curUnit(a.toLocaleString('ko-KR', { maximumFractionDigits: state.fin.cur === 'USD' ? 2 : 0 }));
+  if (a < 1e7) return sg + curUnit((Math.round(a / 1e3) / 10).toLocaleString('ko-KR') + '만');
+  const man = Math.round(a / 1e4), eok = Math.floor(man / 1e4), rest = man % 1e4;
+  return sg + curUnit([eok ? `${eok.toLocaleString('ko-KR')}억` : '', rest ? `${rest.toLocaleString('ko-KR')}만` : ''].filter(Boolean).join(' '));
+}
+// "1,200", "30만", "1.2억", "1억 2000만"을 숫자로. 읽을 수 없으면 null
+function readAmt(t) {
+  let x = String(t).normalize('NFKC').replace(/[,\s엔원円¥₩$]/g, '');
+  if (!x) return 0;
+  x = x.replace(/(\d+(?:\.\d+)?)[천千](\d{0,3})/g, (_, a, b) => String(a * 1000 + (+b || 0)));  // 5천만 → 5000만
+  const m = x.match(/^(?:(\d+(?:\.\d+)?)[억億])?(?:(\d+(?:\.\d+)?)[만万])?(\d+(?:\.\d+)?)?$/);
+  if (!m) return null;
+  const v = (+m[1] || 0) * 1e8 + (+m[2] || 0) * 1e4 + (+m[3] || 0);
+  return Math.min(1e13, Math.round(v * 100) / 100);
+}
+// 좌우 높이가 늘 같은 그림: 왼쪽 합 = 오른쪽 합 + 남는 것
+function finFig(F, has, L, R, bal, gap) {
+  const H = 230, top = 22, W = 171, l = F.sum(L), r = F.sum(R), full = Math.max(l, r);
+  const col = (x, blocks) => {
+    let y = top;
+    return blocks.map((b) => {
+      const h = b.v / blocks.reduce((a, q) => a + q.v, 0) * H, hh = Math.max(1, h - 2), y0 = y; y += h;
+      const t = has ? won(b.v) : '';
+      const label = hh >= 38 ? `<text class="nm" x="${x + 12}" y="${y0 + hh / 2 - (t ? 3 : -5)}">${b.n}</text>${t ? `<text class="am" x="${x + 12}" y="${y0 + hh / 2 + 15}">${t}</text>` : ''}`
+        : hh >= 17 ? `<text class="nm" x="${x + 12}" y="${y0 + hh / 2 + 5}">${b.n}</text>` : '';
+      return `<g><title>${b.n} ${t}</title><rect class="${b.c}" x="${x + 1}" y="${y0 + 1}" width="${W - 2}" height="${hh}" rx="${Math.min(8, hh / 2)}"/>${label}</g>`;
+    }).join('');
+  };
+  const cats = (side) => FIN[side].cats.map(([id, n], i) => ({ n, v: has ? F.sum(side, id) : 1, c: has ? `c${i}` : 'ghost' })).filter((b) => b.v > 0);
+  const left = cats(L), right = cats(R);
+  if (!has) right.push({ n: bal, v: 2, c: 'ghost' });
+  else if (l > r) right.push({ n: bal, v: l - r, c: 'bal' });
+  else if (r > l) left.push({ n: gap, v: r - l, c: 'gap' });
+  if (has && !full) return '';
+  return `<svg viewBox="0 0 360 ${H + top + 2}" role="img" aria-label="${FIN[L].name} ${won(l)}, ${FIN[R].name} ${won(r)}, ${l >= r ? bal : gap} ${won(Math.abs(l - r))}">
+    <text class="hd" x="2" y="13">${FIN[L].name} · ${FIN[L].sub}</text><text class="hd" x="${360 - W + 1}" y="13">${FIN[R].name} · ${FIN[R].sub}</text>${col(0, left)}${col(360 - W, right)}</svg>`;
+}
+function renderFin(cards = true) {
+  const hide = state.fin.hide, F = finOf(fMonth), pm = shiftMonth(fMonth, -1), P = finOf(pm);
+  $('fLabel').textContent = mLabel(fMonth);
+  $('fNext').disabled = fMonth >= monthOf(today());
+  $('fCur').value = state.fin.cur;
+  $('fHide').textContent = hide ? '금액 보기' : '금액 가리기';
+  // 아직 안 적은 표가 있으면 가장 가까운 지난 기록에서 가져오기
+  const from = finCarry();
+  $('fCarry').hidden = !from;
+  if (from) $('fCarry').textContent = `${mLabel(from.m)} ${from.st.map((x) => x.toUpperCase()).join('·')} 항목 가져오기`;
+
+  $('fFigs').innerHTML = `
+    <figure class="fi-fig"><figcaption>BS 재무상태표<small>${F.bs ? `순자산 ${won(F.net)}` : ''}</small></figcaption><p>자산 = 부채 + 순자산. 월말에 가진 것과 갚을 것이에요.</p>${finFig(F, F.bs, 'asset', 'debt', '순자산', '모자란 자산')}</figure>
+    <figure class="fi-fig"><figcaption>PL 손익계산서<small>${F.pl ? `남은 돈 ${won(F.left)}` : ''}</small></figcaption><p>수입 − 지출 = 남은 돈. 한 달 동안 들어오고 나간 돈이에요.</p>${finFig(F, F.pl, 'income', 'cost', '남은 돈', '모자란 돈')}</figure>`;
+
+  // PL의 남은 돈이 BS의 순자산으로 이어지는 다리
+  const full = F.bs && F.pl && P.bs, dg = F.goods - P.goods, rest = F.net - P.net - F.left - dg, five = F.goods > 0 || P.goods > 0;
+  $('fBridge').style.gridTemplateColumns = five && innerWidth > 560 ? 'repeat(5, 1fr)' : '';
+  $('fBridge').innerHTML = [['지난 달 순자산', P.bs ? won(P.net) : '–'], ['+ 이번 달 남은 돈', F.pl ? won(F.left, 1) : '–'], ...(five ? [['+ 물건 값 변화', F.bs && P.bs ? won(Math.round(dg), 1) : '–']] : []), ['+ 시세 변동 등', full ? won(Math.round(rest), 1) : '–'], ['= 이번 달 순자산', F.bs ? won(F.net) : '–', 1]]
+    .map(([k, v, hot]) => `<div class="${hot ? 'hot' : ''}">${k}<b>${v}</b></div>`).join('');
+  $('fBridgeNote').textContent = full ? '남은 돈으로 설명되지 않는 차이는 시세 변동이거나 빠뜨린 기록이에요.' : '지난 달과 이번 달 BS, 이번 달 PL이 모두 있으면 순자산이 왜 바뀌었는지 보여요.';
+
+  const cost = F.sum('cost'), inc = F.sum('income'), A = F.sum('asset');
+  const pct = (a, b, ok) => (ok && b > 0 ? `${Math.round(a / b * 100)}%` : '–');
+  $('fRatio').innerHTML = [
+    ['비상금', F.bs && cost > 0 ? `${r1(F.sum('asset', 'cash') / cost)}개월` : '–', '현금·예금 ÷ 한 달 지출', '수입이 끊겨도 지금처럼 살 수 있는 기간. 흔히 3–6개월치를 기준으로 이야기해요.'],
+    ['저축률', pct(F.left, inc, F.pl), '남은 돈 ÷ 수입', '번 돈 중 순자산으로 넘어가는 몫. 마이너스면 모아 둔 돈을 쓰고 있다는 뜻이에요.'],
+    ['빚의 비중', pct(F.sum('debt'), A, F.bs), '부채 ÷ 자산', '가진 것 중 남의 돈으로 산 몫. 100%를 넘으면 다 팔아도 빚이 남아요.'],
+    ['자산이 버는 힘', pct(F.sum('income', 'asset'), cost, F.pl), '자산이 번 돈 ÷ 지출', '100%가 되면 일하지 않아도 그달 지출이 채워져요.'],
+  ].map(([n, v, f, d]) => `<div><div class="t"><span>${n}</span><b>${v}</b></div><div class="f">${f}</div><p>${d}</p></div>`).join('');
+  renderTrend();
+  renderGoods();
+  renderInvest();
+
+  const total = (side, cat) => (F.sum(side, cat) || finRows(fMonth).some((r) => r.side === side && (!cat || r.cat === cat)) ? won(F.sum(side, cat)) : '–');
+  if (!cards) {  // 입력 칸은 그대로 두고 합계만 바꿈
+    $('fCards').querySelectorAll('[data-sum]').forEach((el) => { const [a, b] = el.dataset.sum.split('.'); el.textContent = total(a, b); });
+    return;
+  }
+  $('fCards').innerHTML = FIN_KEYS.map((side) => {
+    const S = FIN[side];
+    return `<div class="wl-card"><h3><span>${S.name}</span><small data-sum="${side}">${total(side)}</small></h3><p class="en">${S.st.toUpperCase()} · ${S.sub}</p>
+      ${S.cats.map(([id, n, d]) => `<div class="fi-cat"><div class="h"><span>${n}</span><span data-sum="${side}.${id}">${total(side, id)}</span></div><div class="d">${d}</div>
+        ${finRows(fMonth).filter((r) => r.side === side && r.cat === id).map((r) => `<div class="fi-item"><span class="n">${esc(r.name)}</span>
+          <input type="text" inputmode="decimal" data-amt="${r.id}" value="${hide ? '•••' : r.amt.toLocaleString('ko-KR')}"${hide ? ' disabled' : ''} maxlength="20" autocomplete="off" aria-label="${esc(r.name)} 금액">
+          <button class="del" type="button" data-fdel="${r.id}" aria-label="${esc(r.name)} 지우기">×</button></div>`).join('')}${id === 'use' && F.goods ? `<div class="fi-auto"><a href="#goods">물건 합계 (자동)</a><span>${won(Math.round(F.goods))}</span></div>` : ''}</div>`).join('')}
+      <form class="fi-add" data-side="${side}">
+        <input type="text" name="nm" placeholder="항목 이름" maxlength="30" required autocomplete="off" aria-label="${S.name} 항목 이름">
+        <select name="cat" aria-label="${S.name} 분류">${S.cats.map(([id, n]) => `<option value="${id}">${n}</option>`).join('')}</select>
+        <input type="text" name="amt" inputmode="decimal" placeholder="금액 (30만도 돼요)" maxlength="20" required autocomplete="off" aria-label="${S.name} 금액">
+        <button class="btn" type="submit">추가</button>
+      </form></div>`;
+  }).join('');
+}
+function renderTrend() {
+  const ms = Array.from({ length: 12 }, (_, i) => shiftMonth(fMonth, i - 11)).map((m) => { const f = finOf(m); return [m, f.bs ? f.net : null]; });
+  const got = ms.filter((x) => x[1] != null);
+  if (got.length < 2) { $('fTrend').innerHTML = ''; return; }
+  const hi = Math.max(0, ...got.map((x) => x[1])), lo = Math.min(0, ...got.map((x) => x[1])), H = 110, k = H / ((hi - lo) || 1), y0 = 20 + hi * k;
+  $('fTrend').innerHTML = `<div class="hint" style="margin:0 0 4px">최근 12개월 순자산</div><svg viewBox="0 0 620 156" role="img" aria-label="최근 12개월 순자산">
+    ${ms.map(([m, v], i) => { const x = 4 + i * 51.5, h = v == null ? 0 : Math.max(2, Math.abs(v) * k);
+      return `${v == null ? '' : `<rect class="b${m === fMonth ? ' on' : ''}" x="${x + 8}" y="${v < 0 ? y0 : y0 - h}" width="28" height="${h}" rx="3"><title>${mLabel(m)} ${won(v)}</title></rect>`}<text x="${x + 22}" y="152" text-anchor="middle">${+m.slice(5)}월</text>`; }).join('')}
+    <line x1="0" x2="620" y1="${y0}" y2="${y0}"/></svg>`;
+}
+function finCarry() {
+  const F = finOf(fMonth), past = Object.keys(state.fin.months).filter((m) => m < fMonth).sort().reverse();
+  const need = ['bs', 'pl'].filter((st) => !F[st]);
+  const m = past.find((x) => need.some((st) => finOf(x)[st]));
+  return m ? { m, st: need.filter((st) => finOf(m)[st]) } : null;
+}
+$('fCarry').addEventListener('click', () => {
+  const c = finCarry(); if (!c) return;
+  (state.fin.months[fMonth] ||= []).push(...finRows(c.m).filter((r) => c.st.includes(FIN[r.side].st)).map((r) => ({ ...r, id: uid() })));
+  save(); renderFin();
+});
+$('fCards').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target, side = f.dataset.side, name = f.elements.nm.value.trim(), amt = readAmt(f.elements.amt.value), cat = f.elements.cat.value;
+  f.elements.amt.setCustomValidity(amt == null ? '숫자로 적어 주세요. 예: 300000, 30만' : '');
+  if (amt == null) { f.elements.amt.reportValidity(); return; }
+  if (!name) return;
+  (state.fin.months[fMonth] ||= []).push({ id: uid(), side, cat, name, amt });
+  save(); renderFin();
+  const nf = $('fCards').querySelector(`form[data-side="${side}"]`);
+  nf.elements.cat.value = cat; nf.elements.nm.focus({ preventScroll: true });
+});
+$('fCards').addEventListener('input', (e) => { if (e.target.name === 'amt') e.target.setCustomValidity(''); });
+$('fCards').addEventListener('change', (e) => {
+  const r = finRows(fMonth).find((x) => x.id === e.target.dataset.amt); if (!r) return;
+  const v = readAmt(e.target.value);
+  if (v != null) r.amt = v;
+  e.target.value = r.amt.toLocaleString('ko-KR');
+  save(); renderFin(false);
+});
+$('fCards').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fdel]'); if (!b) return;
+  const r = finRows(fMonth).find((x) => x.id === b.dataset.fdel);
+  if (!r || !confirm(`${mLabel(fMonth)} 기록에서 "${r.name}"을(를) 지울까요?`)) return;
+  const left = finRows(fMonth).filter((x) => x !== r);
+  if (left.length) state.fin.months[fMonth] = left; else delete state.fin.months[fMonth];
+  save(); renderFin();
+});
+$('fCur').addEventListener('change', () => { state.fin.cur = $('fCur').value; state.life.fx = null; save(); renderFin(); });
+$('fHide').addEventListener('click', () => { state.fin.hide = !state.fin.hide; save(); renderFin(); });
+$('fPrev').addEventListener('click', () => { fMonth = shiftMonth(fMonth, -1); renderFin(); });
+$('fNext').addEventListener('click', () => { if (fMonth < monthOf(today())) { fMonth = shiftMonth(fMonth, 1); renderFin(); } });
+
+/* ── 물건과 감가상각 ── 옷장·소지품·집의 기록을 읽기만 함 */
+function phLoad() {
+  const read = (k) => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch (e) { return {}; } }, arr = (x) => (Array.isArray(x) ? x.filter((i) => i && i.id && i.name) : []);
+  const day = (x) => (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : null), price = (x) => (Number(x) > 0 ? Number(x) : null);
+  const SIGN = { '¥': 'JPY', '₩': 'KRW', '$': 'USD', '€': 'EUR' };
+  const list = [
+    ...arr(read('lifegame.wardrobe.v1').items).map((x) => ({ src: 'wardrobe', id: x.id, name: x.name, g: x.category === 'shoes' ? 'shoes' : x.category === 'acc' ? 'acc' : 'gear', price: price(x.price), cur: SIGN[x.cur] || 'JPY', from: day(x.bought), to: day(x.retired?.date) })),
+    ...arr(read('lifegame.web.v1').items).filter((x) => x.status !== 'wish').map((x) => ({ src: 'inv', id: x.id, name: x.name, g: PH_LIFE.some((q) => q[0] === x.kind) ? x.kind : 'etc', price: price(x.price), from: day(x.got), to: x.status === 'gone' ? day(x.goneAt) || day(x.got) : null })),
+    ...arr(read('lifegame.home.v1').things).map((x) => ({ src: 'home', id: x.id, name: x.name, g: 'home', price: price(x.price), from: day(x.got), to: null })),
+  ];
+  // 여러 탭에 같은 이름으로 적은 물건은 한 번만. 가격과 날짜가 있는 쪽을 남김
+  const norm = (n) => n.replace(/\s+/g, '').toLowerCase(), full = (x) => (x.price ? 2 : 0) + (x.from ? 1 : 0);
+  phItems = list.filter((x, i) => !list.some((y, j) => y.src !== x.src && !y.to === !x.to && norm(y.name) === norm(x.name) && (full(y) > full(x) || (full(y) === full(x) && j < i))));
+  phItems.dup = list.length - phItems.length;
+  phItems.forEach((x) => { x.key = `${x.src}:${x.id}`; x.norm = norm(x.name); });
+  phCache = {};
+}
+// 달의 마지막 날. 이번 달은 오늘
+const phDay = (m) => { const d = parse(m + '-01'), e = keyOf(new Date(d.getFullYear(), d.getMonth() + 1, 0)), t = today(); return e > t ? t : e; };
+const phFx = (v, cur) => v * TO_KRW_ALL[cur] / TO_KRW_ALL[state.fin.cur];
+function phValue(x, at) {
+  const o = state.phys.over[x.key];
+  if (o && o.date <= at) return phFx(o.v, o.cur);  // 직접 정한 값은 정한 날부터
+  if (!x.price || !x.from) return null;
+  const life = state.phys.life[x.g], used = life ? Math.min(1, Math.max(0, (parse(at) - parse(x.from)) / 864e5 / 365.25 / life)) : 0;
+  return phFx(x.price, x.cur || state.phys.cur) * (1 - (1 - state.phys.res / 100) * used);
+}
+function phOf(m) {
+  if (phCache[m]) return phCache[m];
+  const at = phDay(m), before = phDay(shiftMonth(m, -1));
+  // 재무제표의 '쓰는 자산'에 직접 적은 물건은 빼서 두 번 세지 않음
+  const typed = new Set(finRows(m).filter((r) => r.side === 'asset').map((r) => r.name.replace(/\s+/g, '').toLowerCase()));
+  const own = phItems.filter((x) => (!x.from || x.from <= at) && (!x.to || x.to > at));
+  const skip = own.filter((x) => typed.has(x.norm)).length, rows = [], miss = [];
+  for (const x of own) {
+    if (typed.has(x.norm)) continue;
+    const now = phValue(x, at);
+    if (now == null) { miss.push(x); continue; }
+    const buy = x.price ? phFx(x.price, x.cur || state.phys.cur) : now, was = x.from && x.from > before ? buy : phValue(x, before) ?? now;
+    rows.push({ x, now, buy, drop: was - now });
+  }
+  const sum = (k, src) => rows.filter((r) => !src || r.x.src === src).reduce((a, r) => a + r[k], 0);
+  return (phCache[m] = { rows, miss, skip, sum, now: sum('now'), buy: sum('buy'), drop: sum('drop') });
+}
+function renderGoods() {
+  const H = phOf(fMonth), F = finOf(fMonth), hide = state.fin.hide, m = (v, p) => won(Math.round(v), p);
+  const fin = F.sum('asset') - F.goods;
+  $('phOn').checked = state.phys.on;
+  $('phSet').innerHTML = PH_LIFE.map(([k, n]) => `<label>${n} (년)<input type="text" inputmode="decimal" maxlength="4" data-life="${k}" value="${state.phys.life[k]}"></label>`).join('')
+    + `<label>끝까지 남는 값 (%)<input type="text" inputmode="decimal" maxlength="4" id="phRes" value="${state.phys.res}"></label>
+      <label>소지품·집 가격의 통화<select id="phCur">${['JPY', 'KRW', 'USD'].map((c) => `<option value="${c}"${c === state.phys.cur ? ' selected' : ''}>${CUR_NAME[c]}</option>`).join('')}</select></label>`;
+  if (!phItems.length) { $('phBox').innerHTML = `<p class="hint">아직 물건이 없어요. ${Object.values(PH_SRC).map(([n, u]) => `<a href="${u}" style="color:inherit">${n}</a>`).join(', ')} 탭에 적으면 여기에 모여요.</p>`; return; }
+  const top = Math.max(1, ...Object.keys(PH_SRC).map((k) => H.sum('buy', k)));
+  const list = H.rows.slice().sort((a, b) => b.now - a.now), show = phAll ? list : list.slice(0, 8);
+  const missN = Object.keys(PH_SRC).map((k) => [k, H.miss.filter((x) => x.src === k).length]).filter((q) => q[1]);
+  $('phBox').innerHTML = `<div class="fi-bridge" style="margin-top:0">
+      <div class="hot">가진 것 전부<b>${m(fin + H.now)}</b>${fin ? `BS 자산 ${m(fin)} + 물건` : '물건만 더한 값'}</div>
+      <div>물건을 산 값<b>${m(H.buy)}</b>${H.rows.length}개</div>
+      <div>물건의 지금 값<b>${m(H.now)}</b>${H.buy ? `산 값의 ${Math.round(H.now / H.buy * 100)}%` : ''}</div>
+      <div>이 달에 줄어든 값<b>${m(H.drop)}</b>${fMonth === monthOf(today()) ? '오늘까지의 감가상각' : '한 달 감가상각'}</div>
+    </div>
+    <div class="ph-src">${Object.entries(PH_SRC).map(([k, [n, u]]) => { const b = H.sum('buy', k), v = H.sum('now', k);
+      return b || v ? `<div><div class="l"><a href="${u}">${n}</a><span>${m(b)} → <b>${m(v)}</b></span></div><div class="bar" style="width:${Math.max(6, b / top * 100)}%"><i style="width:${b ? Math.min(100, v / b * 100) : 100}%"></i></div></div>` : ''; }).join('')}</div>
+    ${missN.length ? `<p class="hint">가격이나 산 날이 없어 빠진 물건: ${missN.map(([k, n]) => `<a href="${PH_SRC[k][1]}" style="color:inherit">${PH_SRC[k][0]} ${n}개</a>`).join(', ')}</p>` : ''}
+    ${phItems.dup || H.skip ? `<p class="hint">${[phItems.dup ? `여러 탭에 같은 이름으로 적은 ${phItems.dup}개는 한 번만 셌어요.` : '', H.skip ? `BS에 직접 적은 것과 이름이 같은 ${H.skip}개는 뺐어요.` : ''].filter(Boolean).join(' ')}</p>` : ''}
+    ${list.length ? `<div class="ph-list">${show.map(({ x, now, buy, drop }) => { const o = state.phys.over[x.key];
+      return `<div class="ph-item"><div class="n">${esc(x.name)}<small>${PH_SRC[x.src][0]} · ${PH_LIFE.find((q) => q[0] === x.g)[1]}${x.from ? ` · ${x.from.slice(0, 7).replace('-', '.')}` : ''}</small></div>
+        <div class="v">${m(now)}<small>${o ? '직접 정한 값' : `산 값 ${m(buy)}`}</small></div>
+        <input type="text" inputmode="decimal" maxlength="20" autocomplete="off" data-over="${esc(x.key)}" placeholder="시세 적기" aria-label="${esc(x.name)}의 지금 시세" value="${o ? (hide ? '•••' : nums(Math.round(phFx(o.v, o.cur) * 100) / 100)) : ''}"${hide ? ' disabled' : ''}></div>`; }).join('')}</div>
+      <p class="hint">시계나 자전거처럼 실제 시세를 아는 물건은 오른쪽 칸에 적으면 오늘부터 그 값을 써요. 지우면 감가상각으로 돌아가요.</p>
+      ${list.length > 8 ? `<button class="btn ghost ph-more" type="button" id="phMore">${phAll ? '줄여 보기' : `${list.length}개 모두 보기`}</button>` : ''}` : ''}`;
+}
+$('phBox').addEventListener('click', (e) => { if (e.target.id === 'phMore') { phAll = !phAll; renderGoods(); } });
+$('phBox').addEventListener('change', (e) => {
+  const k = e.target.dataset.over; if (!k) return;
+  const v = readAmt(e.target.value);
+  if (!e.target.value.trim()) delete state.phys.over[k];
+  else if (v != null) state.phys.over[k] = { v, date: today(), cur: state.fin.cur };
+  save(); renderFin();
+});
+$('phSet').addEventListener('change', (e) => {
+  const v = parseFloat(e.target.value), ok = Number.isFinite(v) && v >= 0 && v <= 100;
+  if (e.target.id === 'phCur') state.phys.cur = e.target.value;
+  else if (e.target.id === 'phRes') { if (ok) state.phys.res = v; }
+  else if (e.target.dataset.life && ok) state.phys.life[e.target.dataset.life] = v;
+  save(); renderFin();
+});
+$('phOn').addEventListener('change', () => { state.phys.on = $('phOn').checked; save(); renderFin(); });
+
+/* ── 투자 장부 ── */
+const IV_ACT = [['keep', '계속'], ['grow', '확대'], ['stop', '중단']];
+const REVIEW_DAYS = 90;
+const nums = (n) => n.toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+// 월수입을 비워 두면 가장 최근 PL의 '일해서 번 돈'을 씀
+function ivIncome() {
+  if (state.invest.inc != null) return { v: state.invest.inc };
+  const m = Object.keys(state.fin.months).filter((x) => finOf(x).sum('income', 'work') > 0).sort().pop();
+  return m ? { v: finOf(m).sum('income', 'work'), m } : { v: null };
+}
+function ivWage() {
+  const inc = ivIncome().v, h = state.invest.hours;
+  return inc != null && h > 0 ? Math.max(0, (inc - state.invest.cost) / h) : null;
+}
+// x: 들인 돈·시간과 기간, e: 한 달 효과. 시급이 없는데 시간이 들어 있으면 null
+function ivCalc(x, e = x) {
+  const w = ivWage();
+  if (w == null && (x.time || e.gh)) return null;
+  const put = x.money + x.time * (w || 0), mon = e.gm + e.gh * (w || 0) - e.up, n = x.years * 12, end = mon * n - put;
+  return { put, mon, n, end, roi: put > 0 ? end / put * 100 : null, back: mon > 0 ? put / mon : null };
+}
+const monthsText = (n) => (n < 1 ? '한 달 안' : n < 12 ? `${r1(n)}개월` : `${Math.floor(Math.round(n) / 12)}년${Math.round(n) % 12 ? ` ${Math.round(n) % 12}개월` : ''}`);
+const roiText = (c) => (!c || c.roi == null ? '–' : `${c.roi > 0 ? '+' : c.roi < 0 ? '−' : ''}${Math.round(Math.abs(c.roi)).toLocaleString('ko-KR')}%`);
+const backText = (c) => (!c ? '–' : c.back != null && c.back <= c.n ? monthsText(c.back) : '회수 못 함');
+const ivLast = (x) => x.reviews[x.reviews.length - 1];
+const ivDue = (x) => { const r = ivLast(x); return r?.act !== 'stop' && addDays(r ? r.date : x.date, REVIEW_DAYS) <= today(); };
+function ivChart(x, p, a) {
+  const W = 340, H = 104, ys = [0, -p.put, p.end, ...(a ? [a.end] : [])], hi = Math.max(...ys), lo = Math.min(...ys), k = 84 / ((hi - lo) || 1);
+  const y = (v) => 8 + (hi - v) * k, el = (parse(today()) - parse(x.date)) / 864e5 / 30.44, nx = 2 + el / p.n * (W - 4);
+  const line = (c, cls) => `<path class="${cls}" d="M2 ${y(-c.put)}L${W - 2} ${y(c.end)}"/>`;
+  return `<svg viewBox="0 0 ${W} ${H + 12}" role="img" aria-label="${x.years}년 동안의 누적 손익. 예상 ${backText(p)}${a ? `, 실제 ${backText(a)}` : ''}">
+    <line class="z" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/><text x="2" y="${y(0) + (y(0) < 22 ? 12 : -4)}">본전</text>
+    ${el > 0 && el < p.n ? `<line class="now" x1="${nx}" x2="${nx}" y1="4" y2="${H - 6}"/>` : ''}${line(p, 'p')}${a ? line(a, 'a') : ''}
+    <text x="2" y="${H + 9}">시작</text><text x="${W - 2}" y="${H + 9}" text-anchor="end">${x.years}년 뒤</text></svg>`;
+}
+function renderInvest() {
+  const v = state.invest, hide = state.fin.hide, w = ivWage(), inc = ivIncome();
+  const set = (id, val, ph) => { $(id).disabled = hide; $(id).value = hide ? '•••' : val; if (ph != null) $(id).placeholder = ph; };
+  set('ivInc', v.inc != null ? nums(v.inc) : '', inc.m ? nums(inc.v) : '0');
+  set('ivCost', v.cost ? nums(v.cost) : ''); set('ivHours', v.hours ? nums(v.hours) : '');
+  $('ivWage').textContent = w == null ? '–' : won(Math.round(w));
+  $('ivWageNote').textContent = `(월수입 − 일 때문에 쓰는 돈) ÷ 시간. 들인 시간과 아낀 시간을 이 값으로 바꿔 계산해요.${inc.m ? ` 월수입은 ${mLabel(inc.m)} PL에서 가져왔어요.` : ''}`;
+  $('ivAdd').disabled = hide;
+  const due = v.items.filter(ivDue).length;
+  $('ivSum').textContent = hide ? '금액 보기를 켜면 고칠 수 있어요' : v.items.length ? `${v.items.length}건${due ? ` · 점검할 것 ${due}건` : ''}` : '';
+  const rank = (x) => (ivDue(x) ? 0 : ivLast(x)?.act === 'stop' ? 2 : 1);
+  $('ivCards').innerHTML = v.items.length ? v.items.slice().sort((a, b) => rank(a) - rank(b) || b.date.localeCompare(a.date)).map((x) => {
+    const r = ivLast(x), p = ivCalc(x), a = r ? ivCalc(x, r) : null, c = a || p;
+    const act = r ? IV_ACT.find((q) => q[0] === r.act)[1] : '';
+    const pair = (f) => `${f(c)}${a && p && f(a) !== f(p) ? `<small style="font-weight:400;color:var(--muted)"> 예상 ${f(p)}</small>` : ''}`;
+    return `<div class="wl-card iv-card${r?.act === 'stop' ? ' stop' : ''}"><h3><span>${esc(x.name)}</span><small>${act || '예상'}</small></h3>
+      <div class="iv-nums"><div>${x.years}년 ROI<b>${pair(roiText)}</b></div><div>본전까지<b>${pair(backText)}</b></div>
+        <div>들인 것<b>${c ? won(c.put) : '–'}</b></div><div>한 달 효과<b>${c ? won(c.mon, 1) : '–'}</b></div></div>
+      ${p ? ivChart(x, p, a) : ''}
+      <p class="m">${!c ? '위에 월수입과 일하는 시간을 적으면 계산돼요.' : `${x.date.replace(/-/g, '.')} 시작${a ? ' · 점선은 예상, 실선은 실제' : ''}`}${ivDue(x) ? ' · <b>실제 효과를 적을 때예요</b>' : ''}</p>
+      <div class="acts"><button class="btn${ivDue(x) ? '' : ' ghost'}" type="button" data-rev="${x.id}"${hide ? ' disabled' : ''}>실제 효과 적기</button><button class="btn ghost" type="button" data-ied="${x.id}"${hide ? ' disabled' : ''}>편집</button></div></div>`;
+  }).join('') : '<p class="hint" style="grid-column:1/-1;margin:0">아직 없어요. 최근에 산 가전이나 시작한 공부부터 적어 보세요.</p>';
+  renderLife();
+}
+// 숫자 칸 읽기. 못 읽는 글자가 있으면 그 칸에 안내를 띄움
+function ivRead(map) {
+  const o = {};
+  let ok = true;
+  for (const [k, id] of Object.entries(map)) { const n = readAmt($(id).value); $(id).setCustomValidity(n == null ? '숫자로 적어 주세요. 예: 1500, 8만' : ''); if (n == null) ok = false; o[k] = n || 0; }
+  return ok ? o : null;
+}
+['ivInc', 'ivCost', 'ivHours'].forEach((id) => $(id).addEventListener('change', () => {
+  const n = readAmt($(id).value), k = { ivInc: 'inc', ivCost: 'cost', ivHours: 'hours' }[id];
+  if (n != null) state.invest[k] = k === 'inc' && !$(id).value.trim() ? null : n;
+  save(); renderInvest();
+}));
+const IV_IN = { money: 'ivMoney', time: 'ivTime', gm: 'ivGm', gh: 'ivGh', up: 'ivUp' }, IV_RV = { gm: 'ivRm', gh: 'ivRh', up: 'ivRu' };
+let ivId = null, ivActV = 'keep';
+const ivSay = (c) => (!c ? '시간을 계산하려면 월수입과 일하는 시간이 필요해요.' : !c.put && !c.mon ? '숫자를 적으면 바로 계산돼요.' : `${c.n / 12}년 ROI ${roiText(c)} · 본전까지 ${backText(c)}`);
+function ivPreview() {
+  const o = ivRead(IV_IN), years = Math.max(1, Math.min(20, Math.round(+$('ivYears').value) || 3));
+  $('ivPrev').textContent = o ? ivSay(ivCalc({ ...o, years })) : '숫자로 읽을 수 없는 칸이 있어요.';
+}
+function ivRevPreview() {
+  const o = ivRead(IV_RV), x = state.invest.items.find((q) => q.id === ivId);
+  if (x) $('ivRevPrev').textContent = o ? ivSay(ivCalc(x, o)) : '숫자로 읽을 수 없는 칸이 있어요.';
+}
+function openInvest(x) {
+  ivId = x ? x.id : null;
+  $('ivTitle').textContent = x ? '투자 편집' : '투자 추가';
+  $('ivName').value = x ? x.name : ''; $('ivYears').value = x ? x.years : 3; $('ivDate').value = x ? x.date : today(); $('ivDate').max = today();
+  for (const [k, id] of Object.entries(IV_IN)) $(id).value = x && x[k] ? nums(x[k]) : '';
+  $('ivDel').hidden = !x; $('ivDlg').returnValue = ''; ivPreview(); $('ivDlg').showModal();
+}
+const drawAct = () => { $('ivAct').innerHTML = IV_ACT.map(([k, n]) => `<button type="button" data-act="${k}" aria-pressed="${ivActV === k}">${n}</button>`).join(''); };
+function openReview(x) {
+  const r = ivLast(x) || x;
+  ivId = x.id; ivActV = ivLast(x)?.act || 'keep';
+  $('ivRevTitle').textContent = `${x.name}의 실제 효과`;
+  for (const [k, id] of Object.entries(IV_RV)) $(id).value = r[k] ? nums(r[k]) : '';
+  drawAct(); $('ivRevDlg').returnValue = ''; ivRevPreview(); $('ivRevDlg').showModal();
+}
+$('ivDlg').addEventListener('input', ivPreview);
+$('ivRevDlg').addEventListener('input', ivRevPreview);
+$('ivAct').addEventListener('click', (e) => { const b = e.target.closest('[data-act]'); if (b) { ivActV = b.dataset.act; drawAct(); } });
+$('ivAdd').addEventListener('click', () => openInvest(null));
+$('ivCards').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rev],[data-ied]'); if (!b) return;
+  const x = state.invest.items.find((q) => q.id === (b.dataset.rev || b.dataset.ied)); if (!x) return;
+  if (b.dataset.rev) openReview(x); else openInvest(x);
+});
+$('ivDlg').addEventListener('close', () => {
+  const o = ivRead(IV_IN), name = $('ivName').value.trim();
+  if ($('ivDlg').returnValue !== 'ok' || !o || !name) return;
+  let x = state.invest.items.find((q) => q.id === ivId);
+  if (!x) { x = { id: uid(), reviews: [] }; state.invest.items.push(x); }
+  Object.assign(x, o, { name, years: Math.max(1, Math.min(20, Math.round(+$('ivYears').value) || 3)), date: $('ivDate').value || today() });
+  save(); renderInvest();
+});
+$('ivRevDlg').addEventListener('close', () => {
+  const o = ivRead(IV_RV), x = state.invest.items.find((q) => q.id === ivId);
+  if ($('ivRevDlg').returnValue !== 'ok' || !o || !x) return;
+  x.reviews = [...x.reviews.filter((r) => r.date !== today()), { date: today(), ...o, act: ivActV }].slice(-20);
+  save(); renderInvest();
+});
+$('ivDel').addEventListener('click', () => {
+  const x = state.invest.items.find((q) => q.id === ivId);
+  if (!x || !confirm(`"${x.name}"을(를) 장부에서 지울까요? 점검 기록도 함께 지워져요.`)) return;
+  state.invest.items = state.invest.items.filter((q) => q !== x);
+  $('ivDlg').close('cancel'); save(); renderInvest();
+});
+
+/* ── 100세까지의 돈 ── 모든 계산은 지금 돈의 가치로, 한 달씩 */
+const LF_ID = { start: 'lfStart', retire: 'lfRetire', inc: 'lfInc', out: 'lfOut', out2: 'lfOut2', pen: 'lfPen', pAge: 'lfPAge', sm: 'lfSm', sh: 'lfSh', sy: 'lfSy', sg: 'lfSg', leg: 'lfLeg', fx: 'lfFx', own: 'lfOwn', ret: 'lfRet', up: 'lfUp' };
+// 값이 더 큰 통화 1단위를 기준으로 한 환율
+function lfPair() {
+  const a = state.fin.cur, b = state.life.legCur;
+  const [big, small] = TO_KRW[a] >= TO_KRW[b] ? [a, b] : [b, a];
+  return { a, b, big, small, base: TO_KRW[big] / TO_KRW[small] };
+}
+// 빈 칸은 BS·PL에서: 최근 BS의 현금·투자·묶인 돈에서 빚을 뺀 금액, 최근 12번 PL의 평균
+function lfAuto() {
+  const ms = Object.keys(state.fin.months).sort(), bm = ms.filter((m) => finOf(m).bs).pop(), pl = ms.filter((m) => finOf(m).pl).slice(-12);
+  const b = bm && finOf(bm), avg = (f) => (pl.length ? Math.round(pl.reduce((a, m) => a + f(finOf(m)), 0) / pl.length) : null);
+  return { bm, n: pl.length, start: b ? b.sum('asset') - b.sum('asset', 'use') - b.sum('debt') : null,
+    inc: avg((f) => f.sum('income') - f.sum('income', 'asset')), out: avg((f) => f.sum('cost')) };
+}
+function lfPlan(dInfl = 0) {
+  const L = state.life, A = lfAuto(), birth = window.LifeGame?.data?.birth;
+  const infl = ((L.mode === 'own' ? L.own ?? 2 : PRICE[state.fin.cur][L.mode]) + dInfl) / 100, ret = (L.ret ?? 3) / 100;
+  if (!birth || !/^\d{4}-\d{2}-\d{2}$/.test(birth)) return null;
+  const b = parse(birth), t = parse(today());
+  const age0 = ((t.getFullYear() - b.getFullYear()) * 12 + t.getMonth() - b.getMonth() - (t.getDate() < b.getDate() ? 1 : 0)) / 12;
+  const N = Math.round((100 - age0) * 12), p = lfPair(), fx = L.fx > 0 ? L.fx : p.base;
+  const inc = L.inc ?? A.inc, out = L.out ?? A.out;
+  if (N <= 0 || inc == null || out == null) return null;
+  let leg = L.leg || 0;
+  if (p.a !== p.b) leg = p.a === p.big ? leg / fx : leg * fx;
+  if (!L.legReal) leg /= Math.pow(1 + infl, N / 12);
+  const at = (age) => Math.max(0, Math.min(N, Math.round((age - age0) * 12)));
+  return { N, age0, infl, ret, inc, out, out2: L.out2 ?? out, start: L.start ?? A.start ?? 0, leg, pen: L.pen || 0,
+    R: at(L.retire || 65), PA: at(L.pAge || 65), r: Math.pow((1 + ret) / (1 + infl), 1 / 12) - 1,
+    g: L.up == null ? 0 : Math.pow((1 + L.up / 100) / (1 + infl), 1 / 12) - 1,
+    sm: L.sm || 0, sn: Math.round((L.sy || 0) * 12), sg: L.sg || 0 };
+}
+const lfWork = (P, m) => (m < P.R ? P.inc * Math.pow(1 + P.g, m) + (P.sn && m >= P.sn ? P.sg : 0) : 0) + (m >= P.PA ? P.pen : 0);
+const lfSpend = (P, m, k) => (m < P.R ? P.out : P.out2) * k + (m < P.sn ? P.sm : 0);
+function lfSim(P, k = 1, extra = 0) {
+  let bal = P.start, earn = 0, gain = 0, pre = 0, post = 0, low = Infinity, dry = null;
+  const path = [bal];
+  for (let m = 0; m < P.N; m++) {
+    const w = lfWork(P, m), s = lfSpend(P, m, k);
+    earn += w; if (m < P.R) pre += s; else post += s;
+    bal += w - s + (m < P.R ? extra : 0);
+    if (bal < -0.5 && dry == null) dry = m;
+    low = Math.min(low, bal);
+    if (bal > 0) { const i = bal * P.r; gain += i; bal += i; }  // 모자란 동안에는 이자를 붙이지 않음
+    path.push(bal);
+  }
+  return { path, end: bal, earn, gain, pre, post, dry, ok: bal >= P.leg - 1 && low >= Math.min(0, P.start) - 1 };
+}
+// 조건을 만족하는 경계값을 반씩 좁혀 찾기
+function lfFind(ok, hi, up) {
+  let a = 0, b = hi;
+  for (let i = 0; i < 60; i++) { const c = (a + b) / 2; if (ok(c) === up) a = c; else b = c; }
+  return up ? a : b;
+}
+const lfFit = (P) => (lfSim(P, 0).ok ? lfFind((k) => lfSim(P, k).ok, 50, true) : null);
+// 은퇴하는 날 있어야 하는 돈: 100세의 환원금에서 거꾸로 계산
+function lfNeed(P) {
+  let n = P.leg;
+  for (let m = P.N - 1; m >= P.R; m--) n = Math.max(0, n / (1 + P.r) - lfWork(P, m) + lfSpend(P, m, 1));
+  return n;
+}
+const pctS = (v) => `${v > 0 ? '+' : v < 0 ? '−' : ''}${Math.round(Math.abs(v) * 100).toLocaleString('ko-KR')}%`;
+const mon = (v, plus) => won(Math.round(v), plus);
+function lfChart(P, S, F) {
+  const W = 360, H = 176, top = 18, all = [0, P.leg, ...S.path, ...(F ? F.path : [])], hi = Math.max(...all) || 1, lo = Math.max(Math.min(...all), -hi);
+  const x = (m) => 4 + m / P.N * (W - 8), y = (v) => top + (hi - Math.max(v, lo)) / (hi - lo) * (H - top);
+  const line = (path) => 'M' + path.filter((_, i) => i % 6 === 0 || i === P.N).map((v, i, a) => `${x(i === a.length - 1 ? P.N : i * 6).toFixed(1)} ${y(v).toFixed(1)}`).join('L');
+  const ages = [];
+  for (let a = Math.ceil((P.age0 + 4) / 10) * 10; a < 97; a += 10) ages.push(a);
+  return `<svg viewBox="0 0 ${W} ${H + 20}" role="img" aria-label="지금부터 100세까지 모은 돈의 변화">
+    <line class="z" x1="0" x2="${W}" y1="${y(0)}" y2="${y(0)}"/>
+    ${P.R > 0 && P.R < P.N ? `<line class="r" x1="${x(P.R)}" x2="${x(P.R)}" y1="${top - 4}" y2="${H}"/><text x="${x(P.R)}" y="${top - 8}" text-anchor="middle">은퇴</text>` : ''}
+    ${F ? `<path class="b" d="${line(F.path)}"/>` : ''}<path class="a" d="${line(S.path)}"/>
+    ${P.leg ? `<circle class="d" r="3.5" cx="${x(P.N)}" cy="${y(P.leg)}"><title>환원 ${mon(P.leg)}</title></circle>` : ''}
+    <text x="4" y="${H + 16}">지금</text>${ages.map((a) => `<text x="${x((a - P.age0) * 12)}" y="${H + 16}" text-anchor="middle">${a}</text>`).join('')}<text x="${W - 4}" y="${H + 16}" text-anchor="end">100세</text></svg>
+    <p class="hint">실선은 지금처럼 살 때, 점선은 100세에 환원할 돈만 남기고 다 쓸 때예요.</p>`;
+}
+function renderLife() {
+  const L = state.life, hide = state.fin.hide, A = lfAuto(), pr = PRICE[state.fin.cur], pair = lfPair();
+  const money = ['start', 'inc', 'out', 'out2', 'pen', 'sm', 'sg', 'leg'];
+  for (const [k, id] of Object.entries(LF_ID)) { const h = hide && money.includes(k); $(id).disabled = h; $(id).value = h ? '•••' : L[k] == null ? '' : nums(L[k]); }
+  const ph = (id, v, d = '0') => { $(id).placeholder = v == null ? d : hide ? '•••' : nums(v); };
+  ph('lfStart', A.start); ph('lfInc', A.inc); ph('lfOut', A.out); ph('lfOut2', L.out ?? A.out, '월 지출과 같게');
+  $('lfSrc').textContent = A.bm || A.n ? `빈 칸은 재무제표에서 가져와요.${A.bm ? ` 모은 돈은 ${mLabel(A.bm)} BS에서 집·차 같은 쓰는 자산과 빚을 뺀 금액이에요.` : ''}${A.n ? ` 수입과 지출은 최근 ${A.n}달 평균이에요.` : ''}` : '재무제표를 적어 두면 빈 칸이 저절로 채워져요.';
+  $('lfLegCur').value = L.legCur; $('lfLegReal').value = L.legReal ? '1' : '0';
+  $('lfFxWrap').hidden = pair.a === pair.b; $('lfFxWrap').style.display = pair.a === pair.b ? 'none' : '';
+  $('lfFxLab').textContent = `환율: 1${CUR_NAME[pair.big]}은 몇 ${CUR_NAME[pair.small]}`;
+  $('lfFx').placeholder = `${+pair.base.toPrecision(4)} (2026.12.24)`;
+  $('lfMode').innerHTML = [['y10', `${pr.name} 최근 10년 평균 ${pr.y10}%`], ['goal', `중앙은행 목표 ${pr.goal}%`], ['y5', `${pr.name} 최근 5년 평균 ${pr.y5}%`], ['own', '직접 정하기']].map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  $('lfMode').value = L.mode; $('lfOwnWrap').style.display = L.mode === 'own' ? '' : 'none';
+
+  const P = lfPlan();
+  $('lfRate').textContent = P ? `물가를 뺀 실질 수익률은 연 ${pctFix(((1 + P.ret) / (1 + P.infl) - 1) * 100)}예요. 수익률은 가정이라 세금과 수수료를 뺀 값으로 넉넉하지 않게 잡는 편이 안전해요.` : '';
+  if (!P) { $('lfOutBox').innerHTML = '<p class="hint">월수입과 월 지출을 적으면 계산돼요.</p>'; return; }
+
+  const S = lfSim(P), k = lfFit(P), F = k == null ? null : lfSim(P, k), need = lfNeed(P), yrs = P.N / 12;
+  const later = (v, m) => mon(v * Math.pow(1 + P.infl, m / 12));
+  const spend = S.pre + S.post, roi = spend > 0 ? (S.earn + S.gain - spend) / spend : null;
+  const have = S.path[P.R], ageOf = (m) => Math.floor(P.age0 + m / 12 + 1e-6);
+  let head, sub;
+  if (S.ok) {
+    head = S.end - P.leg > P.out ? `환원하고도 ${mon(S.end - P.leg)}이 남아요` : '100세에 딱 맞게 끝나요';
+    sub = k != null && k > 1.005 ? `지금 월 ${mon(P.out)} 쓰는 것을 월 ${mon(P.out * k)}까지 늘려도 100세까지 이어져요.` : '지금처럼 쓰면 돼요.';
+  } else {
+    const x = P.R > 0 ? lfFind((e) => lfSim(P, 1, e).ok, 1e9, false) : null;
+    head = S.dry != null ? `${ageOf(S.dry)}세에 돈이 떨어져요` : `환원할 돈이 ${mon(P.leg - S.end)} 모자라요`;
+    sub = `${x != null && x < 9e8 ? `은퇴할 때까지 매달 ${mon(x)}을 더 모으면 100세까지 이어지고 환원도 할 수 있어요. ` : ''}${k != null ? `저축을 늘리지 않는다면 월 지출을 ${mon(P.out * k)}으로 맞춰야 해요.` : '지출을 줄이는 것만으로는 맞출 수 없어요.'}`;
+  }
+  // 공부 ROI: 들인 돈과 시간(실질 시급) 대비 은퇴까지 늘어난 수입
+  const w = ivWage(), hrs = L.sh || 0, sPut = (P.sm + hrs * (w || 0)) * P.sn, sGet = P.sg * Math.max(0, P.R - P.sn);
+  const study = P.sn && (P.sm || hrs), sKnown = study && !(hrs && w == null) && sPut > 0;
+  const k0 = study ? lfFit({ ...P, sn: 0, sm: 0, sg: 0 }) : null, Q = lfPlan(1), k1 = Q && lfFit(Q);
+  const cell = (a, b, c, hot) => `<div class="${hot ? 'hot' : ''}">${a}<b>${b}</b>${c}</div>`;
+  const row = (n, v, f, d) => `<div><div class="t"><span>${n}</span><b>${v}</b></div><div class="f">${f}</div><p>${d}</p></div>`;
+  const rows = [];
+  for (let a = Math.ceil((P.age0 + 0.5) / 10) * 10; a <= 100; a += 10) { const m = Math.min(P.N, Math.round((a - P.age0) * 12)); rows.push([a, m]); }
+  $('lfOutBox').innerHTML = `<div class="lf-say"><div class="t">${head}</div><p>${sub}</p></div>
+    <div class="lf-fig">${lfChart(P, S, F)}</div>
+    <div class="fi-bridge">
+      ${cell(P.R > 0 ? '은퇴할 때까지 모을 돈' : '지금 있어야 할 돈', mon(need), P.R > 0 ? `지금대로면 ${mon(have)}` : `지금 ${mon(P.start)}`, 1)}
+      ${cell('100세까지 쓸 돈', mon(spend), P.R > 0 ? `은퇴 전 ${mon(S.pre)} · 뒤 ${mon(S.post)}` : `${Math.round(yrs)}년 동안`)}
+      ${cell('100세까지 벌 돈', mon(S.earn), `자산이 더 버는 돈 ${mon(S.gain)}`)}
+      ${cell('사회에 환원할 돈', mon(P.leg), `그때 액수로 ${later(P.leg, P.N)}`)}
+    </div>
+    <p class="hint">${P.R > 0 ? `은퇴할 때 모을 돈은 그때 액수로 ${later(need, P.R)}이에요. ` : ''}지금 100으로 사는 것을 100세에는 ${Math.round(100 * Math.pow(1 + P.infl, yrs))}을 내야 살 수 있어요.</p>
+    <div class="fi-ratio">
+      ${row('인생 ROI', roi == null ? '–' : pctS(roi), '(벌 돈 + 자산이 번 돈 − 쓸 돈) ÷ 쓸 돈', '지금부터 100세까지 쓴 돈보다 얼마나 더 벌었는지예요. 다 쓰고 떠나는 계획이라면 0%에 가까울수록 계획대로 산 거예요.')}
+      ${row('공부 ROI', sKnown ? pctS((sGet - sPut) / sPut) : '–', '(은퇴까지 늘어난 수입 − 들인 돈과 시간) ÷ 들인 돈과 시간',
+        study ? (sKnown ? `${mon(sPut)}을 들여 ${mon(sGet)}을 더 벌어요.${k0 != null && k != null ? ` 평생 매달 써도 되는 돈은 ${mon(P.out * (k - k0), 1)} 달라져요.` : ''}` : '시간을 계산하려면 투자 장부에서 실질 시급을 먼저 정해 주세요.') : '위 공부 투자를 적으면 계산돼요. 일찍 시작할수록 늘어난 수입을 받는 기간이 길어져요.')}
+      ${row('매달 써도 되는 돈', k == null ? '–' : mon(P.out * k), '100세에 환원할 돈만 남도록 맞춘 월 지출', P.R > 0 && k != null ? `은퇴 뒤에는 월 ${mon(P.out2 * k)}이에요.` : '지금 돈의 가치예요.')}
+      ${row('물가가 1%p 더 오르면', k1 == null || k == null ? '–' : mon(P.out * (k1 - k), 1), '매달 써도 되는 돈의 변화', '투자 수익률은 그대로인데 물가만 더 오를 때예요. 연금은 물가만큼 오른다고 봐서, 실제로는 더 줄 수 있어요.')}
+    </div>
+    <details class="fi-know"><summary>10년마다 보기</summary><table class="lf-tab"><thead><tr><th>나이</th><th>모은 돈 (지금 가치)</th><th>그때 액수</th></tr></thead><tbody>
+      ${rows.map(([a, m]) => `<tr><td>${a}세${a === 100 ? ' (환원 전)' : ''}</td><td>${mon(S.path[m])}</td><td>${later(S.path[m], m)}</td></tr>`).join('')}</tbody></table></details>`;
+}
+const pctFix = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toFixed(1)}%`;
+$('lfIn').addEventListener('change', (e) => {
+  const id = e.target.id, L = state.life, k = Object.keys(LF_ID).find((q) => LF_ID[q] === id);
+  if (k) {
+    const t = e.target.value.trim(), neg = /^[-−]/.test(t), n = readAmt(t.replace(/^[-−]/, '').replace(/%$/, ''));
+    if (!t) L[k] = null;
+    else if (n != null) {
+      const v = neg && ['start', 'ret', 'up', 'own'].includes(k) ? -n : n;
+      L[k] = k === 'retire' || k === 'pAge' ? Math.max(1, Math.min(100, v)) : ['ret', 'up', 'own'].includes(k) ? Math.max(-10, Math.min(30, v)) : k === 'sy' ? Math.min(60, v) : v;
+    }
+  } else if (id === 'lfLegCur') { L.legCur = e.target.value; L.fx = null; }
+  else if (id === 'lfLegReal') L.legReal = e.target.value === '1';
+  else if (id === 'lfMode') L.mode = e.target.value;
+  save(); renderLife();
+});
+
 /* ── 무소비 달력 ── */
 function renderNs() {
   $('nLabel').textContent = mLabel(nMonth);
@@ -648,8 +1488,10 @@ $('stFile').addEventListener('change', async (e) => {
 $('stClear').addEventListener('click', () => { if (confirm('불러온 예측 결과를 지울까요?')) { localStorage.removeItem(ST_KEY); renderStock(); } });
 
 function renderAll() { renderStats(); renderWork(); renderCheck(); renderActs(); renderNs(); }
-renderAll(); renderStock();
-window.addEventListener('storage', (e) => { if (e.key === ST_KEY) renderStock(); if (e.key === KEY) { state = load(); renderAll(); } });
+phLoad(); renderAll(); renderFin(); renderStock();
+// 다른 탭에서 물건을 고치고 돌아오면 다시 읽기
+window.addEventListener('pageshow', (e) => { if (e.persisted) { state = load(); phLoad(); renderAll(); renderFin(); } });
+window.addEventListener('storage', (e) => { if (e.key === ST_KEY) renderStock(); if (e.key === KEY) { state = load(); phCache = {}; renderAll(); renderFin(); } else if (['lifegame.wardrobe.v1', 'lifegame.web.v1', 'lifegame.home.v1'].includes(e.key)) { phLoad(); renderFin(); } });
 })();
 </script>
 </body>
