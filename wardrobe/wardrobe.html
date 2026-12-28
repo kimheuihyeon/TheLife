@@ -211,6 +211,9 @@ input:focus, select:focus { border-color: var(--clay); }
 .mstep .meta { overflow-wrap: anywhere; }
 .mstep select { font-size: 13px; padding: 5px 8px; max-width: 100%; margin-top: 6px; }
 .mstep .buy { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; }
+.lrow { display: grid; grid-template-columns: 38px minmax(0, 9em) minmax(0, 1fr) 34px; gap: 6px; align-items: center; margin-bottom: 6px; }
+.lrow input, .lrow select { width: 100%; min-width: 0; font-size: 14px; padding: 7px 8px; }
+.lrow input[type="color"] { height: 38px; padding: 3px; }
 .mk-ai textarea { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
 @media (max-width: 700px) { .look { grid-template-columns: minmax(0, 1fr); } }
 /* 코디 캘린더 */
@@ -415,24 +418,14 @@ dialog label.btn { display: inline-block; font-size: 14px; }
       <h2>Makeup</h2>
       <div class="row"><button class="btn" id="mk-vadd">영상 추가</button><button class="btn primary" id="mk-add">도구 추가</button></div>
     </div>
-    <p class="desc">내 메이크업 도구를 모아 두면, AI 드라마 여주 느낌의 룩에 어떤 도구를 쓰면 되는지 짝지어 줘요. 룩마다 영상도 직접 넣을 수 있어요.</p>
+    <p class="desc">하고 싶은 룩을 만들면 내 도구와 짝지어 줘요. 룩마다 영상도 직접 넣을 수 있어요.</p>
 
-    <h3 class="mk-h3">내 화장대</h3>
-    <div class="legend">
-      <span><i class="ring"></i>지금 보는 룩에 쓰는 도구</span>
-      <span><i style="border:1.5px dashed var(--muted)"></i>사고 싶은 것</span>
-      <span><i style="background:var(--clay)"></i>! 개봉 후 권장 기간 지남</span>
-    </div>
-    <div id="mk-field"></div>
-    <div id="mk-detail"></div>
-
-    <h3 class="mk-h3">AI 드라마 룩</h3>
-    <p class="meta" style="margin:0">숫자는 내 도구로 준비된 단계예요. 종류가 같은 도구 중 색이 가장 가까운 것을 자동으로 고르고, 직접 바꿀 수도 있어요.</p>
+    <p class="meta" id="mk-hint" style="margin:0" hidden>숫자는 내 도구로 준비된 단계예요. 종류가 같은 도구 중 색이 가장 가까운 것을 자동으로 고르고, 직접 바꿀 수도 있어요.</p>
     <div class="mk-chips" id="mk-looks"></div>
     <div id="mk-look"></div>
 
     <details class="ai mk-ai" style="margin-top:28px">
-      <summary>보고 있는 AI 드라마랑 비슷한 메이크업 찾기</summary>
+      <summary>비슷한 메이크업 찾기</summary>
       <div style="display:grid;gap:10px">
         <textarea id="mk-q" rows="2" maxlength="300" aria-label="드라마 이름이나 메이크업 느낌" placeholder="예: 은발 황녀, 핑크 섀도에 눈 밑 글리터, 입술은 촉촉한 장미색"></textarea>
         <div class="row" id="mk-qlinks"></div>
@@ -445,6 +438,15 @@ dialog label.btn { display: inline-block; font-size: 14px; }
         </div>
       </div>
     </details>
+
+    <h3 class="mk-h3">내 화장대</h3>
+    <div class="legend">
+      <span><i class="ring"></i>지금 보는 룩에 쓰는 도구</span>
+      <span><i style="border:1.5px dashed var(--muted)"></i>사고 싶은 것</span>
+      <span><i style="background:var(--clay)"></i>! 개봉 후 권장 기간 지남</span>
+    </div>
+    <div id="mk-field"></div>
+    <div id="mk-detail"></div>
 
     <h3 class="mk-h3">내 메이크업 영상</h3>
     <p class="meta" style="margin:0 0 14px">직접 찾은 영상을 넣고, 쓰는 도구를 연결해 두는 곳이에요.</p>
@@ -604,13 +606,27 @@ dialog label.btn { display: inline-block; font-size: 14px; }
   </form>
 </dialog>
 
+<dialog id="mkl-dlg">
+  <form method="dialog" id="mkl-form">
+    <h3 id="mkl-title">룩 만들기</h3>
+    <label>이름<input name="name" required maxlength="24"></label>
+    <label>설명 (선택)<input name="desc" maxlength="120"></label>
+    <div><div class="meta" style="margin-bottom:6px">필요한 단계 — 원하는 색을 고르면 가장 가까운 내 도구를 찾아요</div><div id="mkl-rows"></div></div>
+    <div><button type="button" class="btn" id="mkl-add">단계 추가</button></div>
+    <div class="dlg-actions">
+      <button class="btn" value="cancel" formnovalidate>취소</button>
+      <button class="btn primary" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="mkv-dlg">
   <form method="dialog" id="mkv-form">
     <h3 id="mkv-title">메이크업 영상 추가</h3>
     <label>영상 링크<input name="url" type="url" inputmode="url" required placeholder="https://youtu.be/… 또는 Instagram·TikTok 링크"></label>
     <div class="row"><button type="button" class="btn" id="mkv-fetch">제목 불러오기</button><span class="meta" id="mkv-msg" role="status"></span></div>
     <label>제목<input name="title" maxlength="160"></label>
-    <label>비슷한 룩<select name="mood" id="mkv-mood"></select></label>
+    <label>룩<select name="mood" id="mkv-mood"></select></label>
     <div><div class="meta" style="margin-bottom:6px">이 영상에 쓰는 내 도구</div><div class="chips" id="mkv-uses" style="max-height:32vh;overflow:auto"></div></div>
     <label>메모 (선택)<input name="memo" maxlength="200" placeholder="예: 3분부터 눈 화장"></label>
     <div class="dlg-actions">
@@ -1519,7 +1535,7 @@ $('hair-dlg').addEventListener('close', () => {
   hairEditing = null; store.save(state); renderHair();
 });
 
-/* ── Makeup: 도구 목록 · AI 드라마 룩 · 영상 매칭 ── */
+/* ── Makeup: 도구 목록 · 룩 · 영상 매칭 ── */
 // 종류: [이름, 묶음, 개봉 후 사용 기간 어림값(개월), 일본 쇼핑몰 검색어]
 const MK_KIND = {
   base:['쿠션·파운데이션','베이스',12,'クッションファンデ'], conceal:['컨실러','베이스',12,'コンシーラー'], powder:['파우더','베이스',24,'フェイスパウダー'],
@@ -1529,41 +1545,16 @@ const MK_KIND = {
   blush:['블러셔','볼·입술',24,'チーク'], lip:['립','볼·입술',12,'リップ ティント'], tool:['브러시·퍼프','도구',null,'メイクブラシ'], etc:['기타','도구',12,'コスメ'],
 };
 const MK_GROUPS = ['베이스','눈','볼·입술','도구'];
-// 룩 템플릿: steps = [종류, 조건, 색, 일본어 검색어]. 영상은 넣어 두지 않고 직접 추가
-const st = (kind, need, hex, jq) => ({kind, need, hex, jq});
-const MK_LOOKS = [
-  {id:'ai-goddess', name:'AI 여신', desc:'현실감이 없을 만큼 맑은 피부와 눈물처럼 반짝이는 눈 밑',
-    steps:[st('base','맑고 촉촉한 밝은 베이스','#F0D9C8','クッションファンデ ツヤ'), st('conceal','피부 톤에 맞춘 얇은 컨실러','#EBCFBA'), st('shadow','연한 블루·라일락 섀도','#B9C4E6','アイシャドウ ブルー ラベンダー'),
-      st('glitter','눈물처럼 보이는 투명·실버 글리터','#DDE6F2','涙袋 グリッター シルバー'), st('falsies','가닥 인조 속눈썹','#2A2A2A'), st('high','차가운 진주빛 하이라이터','#EDE6F0','ハイライト パール'), st('lip','투명하게 비치는 핑크 글로스','#E59AA6','リップグロス ピンク')]},
-  {id:'rofan', name:'로판 영애', desc:'몽환적인 핑크빛 눈가, 인형 같은 볼, 장미색 입술',
-    steps:[st('base','보송하고 밝은 베이스','#F1DCCB','クッションファンデ セミマット'), st('brow','밝은 브라운 브로우','#A98668','アイブロウ ライトブラウン'), st('shadow','몽환적인 핑크 섀도','#E3A9B5','アイシャドウ ピンク'), st('glitter','핑크 펄 글리터','#F0CDD3','グリッター ピンク'),
-      st('lash','길고 가는 컬의 마스카라','#4A3428','マスカラ ロング ブラウン'), st('blush','베이비 핑크 블러셔','#EFA9B4','チーク ベビーピンク'), st('lip','말린 장미색 틴트','#C4626F','ティント ローズ')]},
-  {id:'xianxia', name:'선협 여주', desc:'창백하고 깨끗한 피부, 길고 옅은 눈매, 물기 있는 입술의 고장극 분위기',
-    steps:[st('base','하얗고 얇은 베이스','#F3E2D6','クッションファンデ 明るめ'), st('powder','유분만 잡는 고운 파우더','#F5ECE4'), st('brow','회갈색 브로우','#7D6B5F','アイブロウ グレージュ'), st('shadow','옅은 살구·베이지 섀도','#DDB9A2','アイシャドウ ベージュ'),
-      st('liner','눈꼬리용 가는 브라운 라이너','#4B352B','アイライナー 極細 ブラウン'), st('blush','피부에 스미는 연살구 블러셔','#EDB9A6','チーク アプリコット'), st('lip','맑은 연분홍 립','#D98A8C','リップ シアー ピンク')]},
-  {id:'palace', name:'궁중극 황후', desc:'붉은 눈가와 또렷한 입술, 위엄 있는 눈매',
-    steps:[st('base','커버력 있는 세미매트 베이스','#EFD6C3','ファンデーション セミマット'), st('contour','자연스러운 음영 셰딩','#B79A86'), st('brow','또렷한 다크 브라운 브로우','#4E3B31','アイブロウ ダークブラウン'), st('shadow','붉은 벽돌색 섀도','#B4483C','アイシャドウ レッドブラウン'),
-      st('liner','길게 빼는 블랙 라이너','#1E1B1B','アイライナー ブラック'), st('lash','볼륨 블랙 마스카라','#1E1B1B','マスカラ ボリューム ブラック'), st('lip','선명한 정통 레드','#B3202C','リップ マット レッド')]},
-  {id:'first-love', name:'첫사랑 여주', desc:'한 듯 안 한 듯 투명한 피부와 제 혈색 같은 볼·입술',
-    steps:[st('base','얇고 투명한 글로우 쿠션','#F0D8C5','クッションファンデ 透明感'), st('conceal','다크서클만 가리는 컨실러','#EACDB6'), st('brow','결만 살리는 내추럴 브로우','#7A6152','アイブロウ ナチュラル'), st('shadow','연한 음영 베이지 섀도','#D8B7A3','アイシャドウ ヌード'),
-      st('lash','뭉치지 않는 브라운 마스카라','#4A342A','マスカラ セパレート ブラウン'), st('blush','맑은 코랄핑크 크림 블러셔','#F0A39B','クリームチーク コーラル'), st('lip','물먹은 듯한 핑크 틴트','#D9717F','ティント ツヤ ピンク')]},
-  {id:'revenge', name:'재벌·복수극 여주', desc:'은은한 음영과 정돈된 레드립, 흐트러짐 없는 고급스러움',
-    steps:[st('base','새틴 피니시 파운데이션','#EBD0BB','ファンデーション サテン'), st('contour','회갈색 셰딩','#A98F80','シェーディング グレー'), st('brow','또렷한 애쉬 브라운 브로우','#5D4A40','アイブロウ アッシュブラウン'), st('shadow','깊은 브라운 음영 섀도','#9A7460','アイシャドウ ブラウン'),
-      st('liner','점막을 채우는 다크 브라운 라이너','#33241E','アイライナー ダークブラウン'), st('high','얇게 비치는 샴페인 하이라이터','#EAD3B8','ハイライト シャンパン'), st('lip','차분한 딥 레드 립','#9E2530','リップ ディープレッド')]},
-  {id:'dark', name:'흑화 여주', desc:'창백한 피부에 검붉은 눈가와 입술, 뱀파이어처럼 서늘한 분위기',
-    steps:[st('base','한 톤 밝은 무광 베이스','#F3E4DA','ファンデーション 明るめ マット'), st('contour','차가운 회색 셰딩','#9C8C86','シェーディング グレー'), st('shadow','버건디·플럼 섀도','#7B2D3B','アイシャドウ バーガンディ'), st('liner','번지게 쓰는 블랙 펜슬','#1B1718','ペンシルアイライナー ブラック'),
-      st('lash','블랙 마스카라','#1B1718','マスカラ ブラック'), st('blush','맑은 검붉은 블러셔','#8C3140','チーク バーガンディ'), st('lip','윤기 있는 검붉은 립','#7A1626','リップ バーガンディ ツヤ')]},
-  {id:'douyin', name:'도우인 여주', desc:'또렷한 이목구비, 애교살, 유리알 같은 광. 숏폼 드라마에서 자주 보이는 얼굴',
-    steps:[st('base','광이 도는 커버 쿠션','#F0D8C6','クッションファンデ ツヤ カバー'), st('conceal','애교살과 눈 밑용 컨실러','#EFD3C4','コンシーラー 涙袋'), st('contour','쿨한 회색 셰딩','#A39088','シェーディング クール'),
-      st('shadow','로즈 브라운 섀도','#B98379','アイシャドウ ローズブラウン'), st('glitter','애교살용 샴페인 펄','#F0DCC8','涙袋 ラメ'), st('falsies','위아래 가닥 속눈썹','#222222'), st('high','유리알 광 하이라이터','#F2E4DA','ハイライト 濡れツヤ'), st('lip','도톰해 보이는 글로스 립','#C96A6E','リップ プランパー')]},
-];
+// 룩은 직접 만듦: {id, name, desc, steps: [{kind, need, hex, jq?, product?}], videos}
+// 새 룩을 만들 때 채워 두는 빈 단계 (종류와 시작 색만)
+const MK_BLANK = [['base','#F0D9C8'],['brow','#7A6152'],['shadow','#D8B7A3'],['liner','#33241E'],['lash','#1E1B1B'],['blush','#EFA9A0'],['lip','#D9717F']];
 const mk = state.makeup;
-let mkLook = mk.last || MK_LOOKS[0].id, mkVid = null, mkPlaying = null, mkSel = null, mkEditing = null, mkDraft = null, mkvEditing = null, mkCap = null;
+let mkLook = mk.last, mkVid = null, mkPlaying = null, mkSel = null, mkEditing = null, mkDraft = null, mkvEditing = null, mkCap = null;
 const isHex = h => /^#[0-9a-f]{6}$/i.test(h || '');
 const hexOr = h => isHex(h) ? h : '#C9B8A0';
 const webUrl = u => /^https?:\/\//i.test(u || '') ? u : '#';
 const kindOf = k => MK_KIND[k] || MK_KIND.etc;
-const mkLooks = () => [...MK_LOOKS, ...mk.looks];
+const mkLooks = () => mk.looks;
 const lookById = id => mkLooks().find(l => l.id === id);
 const mkName = it => [it.brand, it.name, it.shade].filter(Boolean).join(' ');
 const mkImg = it => IMG['mk-' + it.id] || null;
@@ -1599,7 +1590,7 @@ function expiry(it){
 }
 function renderMakeup(){ renderMkField(); renderMkLooks(); renderMkVideos(); }
 function renderMkField(){
-  const look = lookById(mkLook) || MK_LOOKS[0], used = new Set(lookMatch(look).filter(m => m.it && m.near).map(m => m.it.id));
+  const look = lookById(mkLook) || mk.looks[0], used = new Set((look ? lookMatch(look) : []).filter(m => m.it && m.near).map(m => m.it.id));
   $('mk-field').innerHTML = MK_GROUPS.map(g => {
     const kinds = Object.keys(MK_KIND).filter(k => MK_KIND[k][1] === g);
     const list = mk.items.filter(x => kindOf(x.kind)[1] === g).sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind));
@@ -1621,13 +1612,19 @@ function renderMkField(){
     </div></div>`;
 }
 function buyLinks(s){
-  const ko = s.product ? s.product[0] : `${s.need}${s.need.includes(kindOf(s.kind)[0]) ? '' : ' ' + kindOf(s.kind)[0]}`, jp = s.jq || kindOf(s.kind)[3];
+  const ko = s.product ? s.product[0] : `${s.need}${s.need.includes(kindOf(s.kind)[0]) ? '' : ' ' + kindOf(s.kind)[0]}`.trim(), jp = s.jq || kindOf(s.kind)[3];
   return [['Amazon', `https://www.amazon.co.jp/s?k=${encodeURIComponent(jp)}`], ['Google 쇼핑', `https://www.google.com/search?tbm=shop&q=${encodeURIComponent(ko)}`], ['올리브영', `https://www.oliveyoung.co.kr/store/search/getSearchMain.do?query=${encodeURIComponent(ko)}`]]
     .map(([n, u]) => `<a class="linkish" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n} ↗</a>`).join('');
 }
 function renderMkLooks(){
-  let look = lookById(mkLook); if (!look){ look = MK_LOOKS[0]; mkLook = look.id; }
-  $('mk-looks').innerHTML = mkLooks().map(l => `<button class="fchip" data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}">${esc(l.name)}<span class="n">${readyCount(l)}/${l.steps.length}</span></button>`).join('');
+  const look = lookById(mkLook) || mk.looks[0]; mkLook = look ? look.id : null;
+  $('mk-hint').hidden = !look;
+  if (!look){
+    $('mk-looks').innerHTML = '';
+    $('mk-look').innerHTML = '<div class="bag-empty"><span>아직 만든 룩이 없어요. 이름과 필요한 단계를 정하면 내 도구와 짝지어 줘요.</span><button class="btn primary" data-looknew>룩 만들기</button></div>';
+    return;
+  }
+  $('mk-looks').innerHTML = mkLooks().map(l => `<button class="fchip" data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}">${esc(l.name)}<span class="n">${readyCount(l)}/${l.steps.length}</span></button>`).join('') + '<button class="fchip" data-looknew>+ 룩 만들기</button>';
   const vids = [...(look.videos || []), ...mk.videos.filter(v => v.mood === look.id).map(v => ({vid: v.vid, title: v.title || '제목 없음', url: v.url, note: '내가 추가한 영상'}))];
   const cur = vids.find(v => v.url === mkVid) || vids[0], ms = lookMatch(look), ready = ms.filter(m => m.it && m.near).length;
   const screen = !cur ? '<div class="bag-empty"><span>이 룩의 영상이 아직 없어요.</span><button class="btn" data-lookadd>영상 추가</button></div>'
@@ -1644,12 +1641,12 @@ function renderMkLooks(){
         const wished = mk.items.some(x => x.status === 'wish' && x.from === `${look.id}:${i}`);
         return `<div class="mstep"><i class="tone" style="background:${hexOr(s.hex)}"></i><div>
           <div class="top"><b style="font-weight:600">${kindOf(s.kind)[0]}</b><span class="st ${ok ? 'ok' : ''}">${ok ? '있음' : m.it ? '색이 달라요' : '없음'}</span></div>
-          <div class="meta">${esc(s.need)}</div>
+          ${s.need ? `<div class="meta">${esc(s.need)}</div>` : ''}
           ${s.product ? `<div class="meta">AI가 제안한 제품: ${esc(s.product[0])}</div>` : ''}
           ${m.mine.length ? `<select data-mstep="${i}" aria-label="${kindOf(s.kind)[0]}에 쓸 내 도구"><option value="">${m.it && !m.fixed ? `자동: ${esc(mkName(m.it))}` : '자동으로 고르기'}</option>${m.mine.map(x => `<option value="${esc(x.id)}" ${m.fixed === x.id ? 'selected' : ''}>${esc(mkName(x))}</option>`).join('')}<option value="none" ${m.fixed === 'none' ? 'selected' : ''}>맞는 도구 없음</option></select>` : ''}
           ${ok ? '' : `<div class="buy">${buyLinks(s)}${wished ? '<span class="meta">사고 싶은 것에 담음</span>' : `<button class="linkish" data-mwish="${i}">사고 싶은 것에 담기</button>`}</div>`}
         </div></div>`; }).join('')}
-      ${look.custom ? `<p style="margin:12px 0 0"><button class="linkish" data-lookdel="${esc(look.id)}">이 룩 삭제</button></p>` : ''}
+      <p class="vacts" style="margin:12px 0 0"><button class="linkish" data-lookedit>룩 수정</button><button class="linkish" data-lookdel="${esc(look.id)}">룩 삭제</button></p>
     </div></div>`;
 }
 function renderMkVideos(){
@@ -1673,7 +1670,7 @@ $('mk-field').onclick = e => {
   if (b){ mkSel = mkSel === b.dataset.mk ? null : b.dataset.mk; renderMkField(); }
 };
 function goLook(id){ mkLook = id; mkVid = mkPlaying = null; mk.last = id; mkSave(); }
-$('mk-looks').onclick = e => { const b = e.target.closest('[data-look]'); if (b) goLook(b.dataset.look); };
+$('mk-looks').onclick = e => { if (e.target.closest('[data-looknew]')){ openLook(null); return; } const b = e.target.closest('[data-look]'); if (b) goLook(b.dataset.look); };
 $('mk-detail').onclick = e => {
   const g = e.target.closest('[data-golook]'), act = e.target.dataset.mkact, it = mk.items.find(x => x.id === mkSel);
   if (g){ goLook(g.dataset.golook); $('mk-looks').scrollIntoView({behavior: 'smooth', block: 'start'}); return; }
@@ -1694,6 +1691,8 @@ $('mk-look').addEventListener('change', e => {
 });
 $('mk-look').onclick = e => {
   const pick = e.target.closest('[data-vpick]'), play = e.target.closest('[data-mkplay]'), wish = e.target.closest('[data-mwish]'), del = e.target.closest('[data-lookdel]'), look = lookById(mkLook);
+  if (e.target.closest('[data-looknew]')){ openLook(null); return; }
+  if (e.target.closest('[data-lookedit]')){ openLook(look); return; }
   if (e.target.closest('[data-lookadd]')){ openMkv(null); return; }
   if (pick){ mkVid = pick.dataset.vpick; mkPlaying = null; renderMkLooks(); }
   if (play){
@@ -1702,12 +1701,12 @@ $('mk-look').onclick = e => {
   }
   if (wish){
     const i = Number(wish.dataset.mwish), s = look.steps[i];
-    mk.items.push({id: uid(), name: s.product ? s.product[0] : s.need, brand: '', kind: s.kind, shade: '', hex: hexOr(s.hex), opened: null, pao: kindOf(s.kind)[2], status: 'wish', note: `${look.name} 룩`, from: `${look.id}:${i}`, img: false, imgUrl: null});
+    mk.items.push({id: uid(), name: s.product ? s.product[0] : s.need || kindOf(s.kind)[0], brand: '', kind: s.kind, shade: '', hex: hexOr(s.hex), opened: null, pao: kindOf(s.kind)[2], status: 'wish', note: `${look.name} 룩`, from: `${look.id}:${i}`, img: false, imgUrl: null});
     mkSave();
   }
   if (del && confirm(`‘${look.name}’ 룩을 지울까요?`)){
     mk.looks = mk.looks.filter(l => l !== look); delete mk.match[look.id]; mk.videos.forEach(v => { if (v.mood === look.id) v.mood = null; });
-    goLook(MK_LOOKS[0].id);
+    goLook(mk.looks.length ? mk.looks[0].id : null);
   }
 };
 $('mk-grid').onclick = e => {
@@ -1717,6 +1716,39 @@ $('mk-grid').onclick = e => {
   if (b.dataset.act === 'edit') openMkv(v);
   if (b.dataset.act === 'del' && confirm(`‘${v.title || '이 영상'}’을(를) 목록에서 지울까요?`)){ mk.videos = mk.videos.filter(x => x !== v); mkSave(); }
 };
+/* 룩 만들기 창 */
+let mkLookEditing = null;
+const lookRow = (s, old) => `<div class="lrow" data-old="${old}"><input type="color" value="${hexOr(s.hex)}" aria-label="색">
+  <select aria-label="종류">${Object.entries(MK_KIND).map(([k, v]) => `<option value="${k}" ${k === s.kind ? 'selected' : ''}>${v[0]}</option>`).join('')}</select>
+  <input type="text" value="${esc(s.need || '')}" maxlength="80" placeholder="조건 (선택)" aria-label="조건"><button type="button" class="icon-btn" data-rowdel aria-label="단계 빼기">×</button></div>`;
+function openLook(l){
+  mkLookEditing = l ? l.id : null;
+  const f = $('mkl-form'); f.reset();
+  $('mkl-title').textContent = l ? '룩 수정' : '룩 만들기';
+  f.name.value = l ? l.name : ''; f.desc.value = l ? l.desc || '' : '';
+  $('mkl-rows').innerHTML = l ? l.steps.map((s, i) => lookRow(s, i)).join('') : MK_BLANK.map(([kind, hex]) => lookRow({kind, hex}, '')).join('');
+  $('mkl-dlg').returnValue = ''; $('mkl-dlg').showModal();
+}
+$('mkl-rows').onclick = e => { const b = e.target.closest('[data-rowdel]'); if (b) b.parentNode.remove(); };
+$('mkl-add').onclick = () => $('mkl-rows').insertAdjacentHTML('beforeend', lookRow({kind: 'high', hex: '#EAD3B8'}, ''));
+$('mkl-dlg').addEventListener('close', () => {
+  const id = mkLookEditing; mkLookEditing = null;
+  if ($('mkl-dlg').returnValue !== 'ok') return;
+  const f = $('mkl-form'), rows = [...$('mkl-rows').children], old = id && lookById(id), match = {}, moved = {};
+  const steps = rows.map((r, i) => {
+    const [hex, need] = [...r.querySelectorAll('input')].map(x => x.value.trim()), kind = r.querySelector('select').value;
+    const from = old && r.dataset.old !== '' ? old.steps[r.dataset.old] : null, same = from && from.kind === kind;
+    if (same){ moved[r.dataset.old] = i; const m = (mk.match[id] || {})[r.dataset.old]; if (m) match[i] = m; }  // 순서가 바뀌어도 직접 고른 도구 유지
+    return same && from.need === need ? {...from, hex} : {kind, need, hex};
+  });
+  const data = {name: f.name.value.trim() || '이름 없는 룩', desc: f.desc.value.trim(), steps};
+  let look = old;
+  if (old){
+    Object.assign(old, data); mk.match[id] = match;
+    mk.items.forEach(x => { const [lid, i] = String(x.from || '').split(/:(?=\d+$)/); if (lid === id) x.from = moved[i] === undefined ? null : `${id}:${moved[i]}`; });
+  } else { look = {id: 'my-' + uid(), ...data, videos: []}; mk.looks.push(look); }
+  goLook(look.id);
+});
 /* 도구 창 */
 $('mk-kind').innerHTML = MK_GROUPS.map(g => `<optgroup label="${g}">${Object.entries(MK_KIND).filter(([, v]) => v[1] === g).map(([k, v]) => `<option value="${k}">${v[0]}</option>`).join('')}</optgroup>`).join('');
 $('mk-kind').onchange = () => { $('mk-form').pao.value = kindOf($('mk-kind').value)[2] || ''; };
@@ -1775,7 +1807,7 @@ function openMkv(v){
   $('mkv-title').textContent = v ? '메이크업 영상 수정' : '메이크업 영상 추가'; $('mkv-msg').textContent = '';
   $('mkv-mood').innerHTML = '<option value="">선택 안 함</option>' + mkLooks().map(l => `<option value="${esc(l.id)}">${esc(l.name)}</option>`).join('');
   $('mkv-uses').innerHTML = mk.items.map(x => `<label><input type="checkbox" name="use" value="${esc(x.id)}" ${v && v.uses.includes(x.id) ? 'checked' : ''}><span><i class="dotc" style="background:${hexOr(x.hex)}"></i>${esc(mkName(x))}</span></label>`).join('') || '<span class="meta">도구를 먼저 추가하면 여기서 고를 수 있어요.</span>';
-  f.mood.value = v ? v.mood || '' : mkLook;
+  f.mood.value = v && lookById(v.mood) ? v.mood : v ? '' : mkLook || '';
   if (v){ f.url.value = v.url; f.title.value = v.title; f.memo.value = v.memo || ''; }
   f.dataset.author = v ? v.author || '' : ''; f.dataset.thumb = v ? v.thumb || '' : '';
   $('mkv-dlg').returnValue = ''; $('mkv-dlg').showModal();
@@ -1805,7 +1837,7 @@ $('mkv-dlg').addEventListener('close', () => {
 });
 /* 비슷한 메이크업 찾기 */
 function renderMkSearch(){
-  const q = $('mk-q').value.trim() || 'AI 드라마 여주';
+  const q = $('mk-q').value.trim() || '여주';
   $('mk-qlinks').innerHTML = [['YouTube', `https://www.youtube.com/results?search_query=${encodeURIComponent(q + ' 메이크업 튜토리얼')}`], ['TikTok', `https://www.tiktok.com/search?q=${encodeURIComponent(q + ' 메이크업')}`], ['Bilibili', `https://search.bilibili.com/all?keyword=${encodeURIComponent(q + ' 仿妆')}`]]
     .map(([n, u]) => `<a class="btn" style="text-decoration:none" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${n}에서 찾기 ↗</a>`).join('');
 }
@@ -2251,7 +2283,9 @@ $('backup-file').onchange = async e => {
   if (!f) return;
   try { await LifeGameBackup.importFile(f); } catch (err) { $('backup-msg').textContent = err.message; }
 };
-{ const n = LifeGameBackup.takeNotice(); if (n) $('backup-msg').textContent = n + '.'; }
+// 미리보기처럼 이 파일만 따로 열면 backup.js나 저장소가 없을 수 있음 → 백업만 끄고 나머지는 그대로
+if (window.LifeGameBackup){ try{ const n = LifeGameBackup.takeNotice(); if (n) $('backup-msg').textContent = n + '.'; }catch(e){} }
+else { $('export').disabled = $('backup-import').disabled = true; $('backup-msg').textContent = '이 파일만 따로 열어서 전체 백업은 쓸 수 없어요.'; }
 
 /* ── AI 추천 (선택) ── */
 const AI_KEY = 'lifegame.wardrobe.openai';
