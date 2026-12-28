@@ -6,7 +6,7 @@ window.LifeGameBackup = (() => {
   // localStorage에 저장되는 사용자 데이터
   const LOCAL_KEYS = [
     'lifegame.web.v1',       // 인생·오늘·만다라트·여행·소지품·트로피
-    'lifegame.wardrobe.v1',  // 옷장 (옷·신발·소품, 착용 기록)
+    'lifegame.wardrobe.v1',  // 옷장 (옷·신발·소품, 착용 기록, 헤어·메이크업·가방)
     'lifegame.home.v1',      // 집 (냉장고·찬장, 소모품, 살 것)
     'lifegame.plan.v1',      // 로드맵 (프로젝트, 할 일, 마일스톤)
     'lifegame.body.v1',      // 몸 (간헐적 단식, 체중)
@@ -99,8 +99,11 @@ window.LifeGameBackup = (() => {
       if (!hair) try { hair = (JSON.parse(localStorage.getItem('lifegame.wardrobe.v1')) || {}).hair || []; } catch (e) { hair = []; }
       let bag = (obj && obj.bag && typeof obj.bag === 'object') ? obj.bag : null;
       if (!bag) try { bag = (JSON.parse(localStorage.getItem('lifegame.wardrobe.v1')) || {}).bag || {}; } catch (e) { bag = {}; }
+      let makeup = (obj && obj.makeup && typeof obj.makeup === 'object') ? obj.makeup : null;
+      if (!makeup) try { makeup = (JSON.parse(localStorage.getItem('lifegame.wardrobe.v1')) || {}).makeup || {}; } catch (e) { makeup = {}; }
+      Object.entries((obj && obj.makeupImages) || {}).forEach(([id, url]) => { if (String(url).startsWith('data:image')) imgs['mk-' + id] = url; });
       Object.entries((obj && obj.bagImages) || {}).forEach(([id, url]) => { if (String(url).startsWith('data:image')) imgs['bag-' + id] = url; });
-      return { kind: '옷장 기록(closet.json)', data: { local: { 'lifegame.wardrobe.v1': { items, log, hair, bag } }, images: { 'lifegame-wardrobe': imgs } } };
+      return { kind: '옷장 기록(closet.json)', data: { local: { 'lifegame.wardrobe.v1': { items, log, hair, bag, makeup } }, images: { 'lifegame-wardrobe': imgs } } };
     }
     return null;
   }
