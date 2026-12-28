@@ -199,7 +199,6 @@ input:focus, select:focus { border-color: var(--clay); }
 .look > * { min-width: 0; }
 .look .screen { border-radius: 12px; overflow: hidden; background: var(--surface); }
 .look h4 { font-family: var(--serif); font-weight: 400; font-size: 22px; margin: 0 0 4px; }
-.look ul.pts { margin: 10px 0 0; padding-left: 18px; font-size: 14px; }
 .look .vlist { display: grid; gap: 0; margin-top: 10px; }
 .vpick { display: block; width: 100%; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 9px 0; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; overflow-wrap: anywhere; }
 .vpick[aria-pressed="true"] { color: var(--ink); font-weight: 600; }
@@ -416,7 +415,7 @@ dialog label.btn { display: inline-block; font-size: 14px; }
       <h2>Makeup</h2>
       <div class="row"><button class="btn" id="mk-vadd">영상 추가</button><button class="btn primary" id="mk-add">도구 추가</button></div>
     </div>
-    <p class="desc">내 메이크업 도구를 모아 두면, AI 드라마 여주 느낌의 룩과 영상에 맞춰 어떤 도구를 쓰면 되는지 짝지어 줘요.</p>
+    <p class="desc">내 메이크업 도구를 모아 두면, AI 드라마 여주 느낌의 룩에 어떤 도구를 쓰면 되는지 짝지어 줘요. 룩마다 영상도 직접 넣을 수 있어요.</p>
 
     <h3 class="mk-h3">내 화장대</h3>
     <div class="legend">
@@ -764,7 +763,7 @@ state.bag = state.bag || {};
 // 메이크업: items 도구 · videos 내 영상(uses = 도구 id) · looks AI로 만든 룩 · match 룩의 단계마다 직접 고른 도구
 const cleanMakeup = m => { m = m && typeof m === 'object' ? m : {}; const arr = x => Array.isArray(x) ? x.filter(i => i && i.id) : [];
   return {items: arr(m.items), videos: arr(m.videos).map(v => ({...v, added: v.added || '', uses: Array.isArray(v.uses) ? v.uses : []})),
-    looks: arr(m.looks).filter(l => Array.isArray(l.steps)).map(l => ({...l, points: l.points || [], videos: l.videos || []})), match: m.match && typeof m.match === 'object' ? m.match : {}, last: m.last || null}; };
+    looks: arr(m.looks).filter(l => Array.isArray(l.steps)).map(l => ({...l, videos: l.videos || []})), match: m.match && typeof m.match === 'object' ? m.match : {}, last: m.last || null}; };
 state.makeup = cleanMakeup(state.makeup);
 let weather = null, mode = 'office', current = {}, selected = null;
 const $ = id => document.getElementById(id);
@@ -1530,50 +1529,33 @@ const MK_KIND = {
   blush:['블러셔','볼·입술',24,'チーク'], lip:['립','볼·입술',12,'リップ ティント'], tool:['브러시·퍼프','도구',null,'メイクブラシ'], etc:['기타','도구',12,'コスメ'],
 };
 const MK_GROUPS = ['베이스','눈','볼·입술','도구'];
-// 룩: steps = [종류, 조건, 색, 일본어 검색어, 영상에서 확인된 제품?]  videos = [YouTube ID, 제목, 메모?]
-const st = (kind, need, hex, jq, product) => ({kind, need, hex, jq, product});
-const yt = (vid, title, note) => ({vid, title, note, url: `https://www.youtube.com/watch?v=${vid}`});
+// 룩 템플릿: steps = [종류, 조건, 색, 일본어 검색어]. 영상은 넣어 두지 않고 직접 추가
+const st = (kind, need, hex, jq) => ({kind, need, hex, jq});
 const MK_LOOKS = [
   {id:'ai-goddess', name:'AI 여신', desc:'현실감이 없을 만큼 맑은 피부와 눈물처럼 반짝이는 눈 밑',
-    points:['피부는 두껍게 덮지 말고 잡티만 컨실러로 지우기','눈 밑과 눈물샘에 굵은 글리터를 몇 알만 올리기','속눈썹은 가닥으로 나눠 인형처럼 세우기'],
     steps:[st('base','맑고 촉촉한 밝은 베이스','#F0D9C8','クッションファンデ ツヤ'), st('conceal','피부 톤에 맞춘 얇은 컨실러','#EBCFBA'), st('shadow','연한 블루·라일락 섀도','#B9C4E6','アイシャドウ ブルー ラベンダー'),
-      st('glitter','눈물처럼 보이는 투명·실버 글리터','#DDE6F2','涙袋 グリッター シルバー'), st('falsies','가닥 인조 속눈썹','#2A2A2A'), st('high','차가운 진주빛 하이라이터','#EDE6F0','ハイライト パール'), st('lip','투명하게 비치는 핑크 글로스','#E59AA6','リップグロス ピンク')],
-    videos:[yt('Mc6R3eztzxo','AI仿妆 神女落泪 — AI idol becomes REAL Makeup Tutorial','AI 이미지 속 메이크업을 실제로 따라 한 영상, 영어 자막'), yt('rIJs-bC-MZs','Douyin It Girl Makeup (GRWM)','AI처럼 보이는 셰딩을 시도하는 영상, 영어'), yt('LqOu6Tdc8AM','도우인 인어 메이크업 튜토리얼','한국 제품 사용, 쇼츠')]},
+      st('glitter','눈물처럼 보이는 투명·실버 글리터','#DDE6F2','涙袋 グリッター シルバー'), st('falsies','가닥 인조 속눈썹','#2A2A2A'), st('high','차가운 진주빛 하이라이터','#EDE6F0','ハイライト パール'), st('lip','투명하게 비치는 핑크 글로스','#E59AA6','リップグロス ピンク')]},
   {id:'rofan', name:'로판 영애', desc:'몽환적인 핑크빛 눈가, 인형 같은 볼, 장미색 입술',
-    points:['섀도와 블러셔를 같은 핑크로 이어서 번지게','눈썹은 머리색보다 한 톤 밝게','볼 중앙부터 콧등까지 옅게 물들이기'],
     steps:[st('base','보송하고 밝은 베이스','#F1DCCB','クッションファンデ セミマット'), st('brow','밝은 브라운 브로우','#A98668','アイブロウ ライトブラウン'), st('shadow','몽환적인 핑크 섀도','#E3A9B5','アイシャドウ ピンク'), st('glitter','핑크 펄 글리터','#F0CDD3','グリッター ピンク'),
-      st('lash','길고 가는 컬의 마스카라','#4A3428','マスカラ ロング ブラウン'), st('blush','베이비 핑크 블러셔','#EFA9B4','チーク ベビーピンク'), st('lip','말린 장미색 틴트','#C4626F','ティント ローズ')],
-    videos:[yt('9z8BYEAagdg','서사뚝딱 로판 여주 메이크업 — 몽환 핑크 색감','에뛰드 유료광고 포함'), yt('uBDB53sKkE0','한가인이 로판여주 메이크업 받아본다면?','전문가에게 받는 과정을 보는 영상')]},
+      st('lash','길고 가는 컬의 마스카라','#4A3428','マスカラ ロング ブラウン'), st('blush','베이비 핑크 블러셔','#EFA9B4','チーク ベビーピンク'), st('lip','말린 장미색 틴트','#C4626F','ティント ローズ')]},
   {id:'xianxia', name:'선협 여주', desc:'창백하고 깨끗한 피부, 길고 옅은 눈매, 물기 있는 입술의 고장극 분위기',
-    points:['색을 줄이고 선을 길게: 눈꼬리만 가늘게 빼기','눈썹은 둥글고 옅게, 일자 눈썹은 피하기','블러셔는 눈 밑에 아주 옅게'],
     steps:[st('base','하얗고 얇은 베이스','#F3E2D6','クッションファンデ 明るめ'), st('powder','유분만 잡는 고운 파우더','#F5ECE4'), st('brow','회갈색 브로우','#7D6B5F','アイブロウ グレージュ'), st('shadow','옅은 살구·베이지 섀도','#DDB9A2','アイシャドウ ベージュ'),
-      st('liner','눈꼬리용 가는 브라운 라이너','#4B352B','アイライナー 極細 ブラウン'), st('blush','피부에 스미는 연살구 블러셔','#EDB9A6','チーク アプリコット'), st('lip','맑은 연분홍 립','#D98A8C','リップ シアー ピンク')],
-    videos:[yt('7HCJtnqKXMs','水墨画 中式古典妆 — Chinese style beauty Makeup Tutorial','초보도 따라 할 수 있다고 소개, 영어 자막'), yt('58hA1KmYonk','超級溫柔的古風妝容教學','맑고 자연스러운 눈 화장, 중국어'), yt('l-9wcLj-pzk','嫦娥仿妆 CHANG’E Makeup','선녀 콘셉트, 중국어')]},
+      st('liner','눈꼬리용 가는 브라운 라이너','#4B352B','アイライナー 極細 ブラウン'), st('blush','피부에 스미는 연살구 블러셔','#EDB9A6','チーク アプリコット'), st('lip','맑은 연분홍 립','#D98A8C','リップ シアー ピンク')]},
   {id:'palace', name:'궁중극 황후', desc:'붉은 눈가와 또렷한 입술, 위엄 있는 눈매',
-    points:['눈꼬리 바깥쪽만 붉게 물들이기','입술선을 또렷하게 채우기','베이스는 무광에 가깝게'],
     steps:[st('base','커버력 있는 세미매트 베이스','#EFD6C3','ファンデーション セミマット'), st('contour','자연스러운 음영 셰딩','#B79A86'), st('brow','또렷한 다크 브라운 브로우','#4E3B31','アイブロウ ダークブラウン'), st('shadow','붉은 벽돌색 섀도','#B4483C','アイシャドウ レッドブラウン'),
-      st('liner','길게 빼는 블랙 라이너','#1E1B1B','アイライナー ブラック'), st('lash','볼륨 블랙 마스카라','#1E1B1B','マスカラ ボリューム ブラック'), st('lip','선명한 정통 레드','#B3202C','リップ マット レッド')],
-    videos:[yt('A812MK0GCGo','中国メイク 宮廷王妃風 / Chinese Makeup','설명 없이 과정을 보여주는 영상, 일본어'), yt('4SI7XD1Dmas','冷冽英气神颜妆 — Step-by-Step','날카로운 눈매와 유리알 입술, 영어 자막')]},
+      st('liner','길게 빼는 블랙 라이너','#1E1B1B','アイライナー ブラック'), st('lash','볼륨 블랙 마스카라','#1E1B1B','マスカラ ボリューム ブラック'), st('lip','선명한 정통 레드','#B3202C','リップ マット レッド')]},
   {id:'first-love', name:'첫사랑 여주', desc:'한 듯 안 한 듯 투명한 피부와 제 혈색 같은 볼·입술',
-    points:['베이스는 얇게, 콧등의 자연스러운 윤기는 남기기','속눈썹은 한 올씩 가볍게','볼과 입술을 같은 색으로 맞추기'],
     steps:[st('base','얇고 투명한 글로우 쿠션','#F0D8C5','クッションファンデ 透明感'), st('conceal','다크서클만 가리는 컨실러','#EACDB6'), st('brow','결만 살리는 내추럴 브로우','#7A6152','アイブロウ ナチュラル'), st('shadow','연한 음영 베이지 섀도','#D8B7A3','アイシャドウ ヌード'),
-      st('lash','뭉치지 않는 브라운 마스카라','#4A342A','マスカラ セパレート ブラウン'), st('blush','맑은 코랄핑크 크림 블러셔','#F0A39B','クリームチーク コーラル',['오드타입 오크림블러시','uRMqu6W-ItI']), st('lip','물먹은 듯한 핑크 틴트','#D9717F','ティント ツヤ ピンク',['밀크터치 젤리핏 틴티드 글로우 틴트 #04 뮤트피셜플럼','2StJkU2zgDI'])],
-    videos:[yt('uRMqu6W-ItI','국민 첫사랑st 모리걸 메이크업','오드타입 유료광고 포함'), yt('0cMvUd0jSj4','첫사랑 재질 여리여리 청순+투명 메이크업','베이스부터 립까지'), yt('2StJkU2zgDI','청순+러블리 데이트 메이크업 GRWM','유료 광고 없음')]},
+      st('lash','뭉치지 않는 브라운 마스카라','#4A342A','マスカラ セパレート ブラウン'), st('blush','맑은 코랄핑크 크림 블러셔','#F0A39B','クリームチーク コーラル'), st('lip','물먹은 듯한 핑크 틴트','#D9717F','ティント ツヤ ピンク')]},
   {id:'revenge', name:'재벌·복수극 여주', desc:'은은한 음영과 정돈된 레드립, 흐트러짐 없는 고급스러움',
-    points:['색은 입술 하나에만, 눈은 브라운 음영으로','광은 광대 위쪽에만','눈썹 끝을 살짝 각지게'],
     steps:[st('base','새틴 피니시 파운데이션','#EBD0BB','ファンデーション サテン'), st('contour','회갈색 셰딩','#A98F80','シェーディング グレー'), st('brow','또렷한 애쉬 브라운 브로우','#5D4A40','アイブロウ アッシュブラウン'), st('shadow','깊은 브라운 음영 섀도','#9A7460','アイシャドウ ブラウン'),
-      st('liner','점막을 채우는 다크 브라운 라이너','#33241E','アイライナー ダークブラウン'), st('high','얇게 비치는 샴페인 하이라이터','#EAD3B8','ハイライト シャンパン'), st('lip','차분한 딥 레드 립','#9E2530','リップ ディープレッド')],
-    videos:[yt('zmMAUXOQKTU','고급미는 흑발이지 — 귀티 강조 음영 메이크업','에스네이처 유료광고 포함'), yt('UtWCztVhH74','흑발 레드립 메이크업 튜토리얼 GRWM','깔끔한 레드립'), yt('zcj5H7BoqzU','冷艳姐感妆 妆容教程','차갑고 도도한 언니 느낌, 중국어')]},
+      st('liner','점막을 채우는 다크 브라운 라이너','#33241E','アイライナー ダークブラウン'), st('high','얇게 비치는 샴페인 하이라이터','#EAD3B8','ハイライト シャンパン'), st('lip','차분한 딥 레드 립','#9E2530','リップ ディープレッド')]},
   {id:'dark', name:'흑화 여주', desc:'창백한 피부에 검붉은 눈가와 입술, 뱀파이어처럼 서늘한 분위기',
-    points:['눈 아래쪽까지 버건디를 옅게 번지게','입술은 안쪽을 더 진하게','볼 색은 거의 빼기'],
     steps:[st('base','한 톤 밝은 무광 베이스','#F3E4DA','ファンデーション 明るめ マット'), st('contour','차가운 회색 셰딩','#9C8C86','シェーディング グレー'), st('shadow','버건디·플럼 섀도','#7B2D3B','アイシャドウ バーガンディ'), st('liner','번지게 쓰는 블랙 펜슬','#1B1718','ペンシルアイライナー ブラック'),
-      st('lash','블랙 마스카라','#1B1718','マスカラ ブラック'), st('blush','맑은 검붉은 블러셔','#8C3140','チーク バーガンディ',['크리니크 치크팝 콜라팝','gY1L-zuqBLg']), st('lip','윤기 있는 검붉은 립','#7A1626','リップ バーガンディ ツヤ',['너티퍼센트 멜팅샤인 립스틱 3호 젤러스','JxxIcldPdpk'])],
-    videos:[yt('JxxIcldPdpk','드라마 현혹 송정화 커버 메이크업','2026년 12월, 제품 제공 영상, 쇼츠'), yt('gY1L-zuqBLg','뱀파이어 돌 메이크업','한 제품으로 눈·볼·입술까지'), yt('thLXAVBMmCU','다크 뱀파이어 메이크업','빠르게 보여주는 편집')]},
+      st('lash','블랙 마스카라','#1B1718','マスカラ ブラック'), st('blush','맑은 검붉은 블러셔','#8C3140','チーク バーガンディ'), st('lip','윤기 있는 검붉은 립','#7A1626','リップ バーガンディ ツヤ')]},
   {id:'douyin', name:'도우인 여주', desc:'또렷한 이목구비, 애교살, 유리알 같은 광. 숏폼 드라마에서 자주 보이는 얼굴',
-    points:['애교살은 셰딩으로 선을 긋고 펄로 채우기','코와 턱에 셰딩, 콧대와 이마에 광','아래 속눈썹까지 가닥으로'],
-    steps:[st('base','광이 도는 커버 쿠션','#F0D8C6','クッションファンデ ツヤ カバー',['정샘물 에센셜 스킨 누더 쿠션 라이트','Q8uFRqyOfMI']), st('conceal','애교살과 눈 밑용 컨실러','#EFD3C4','コンシーラー 涙袋',['디어에이 퍼스널 싱글 컨실러 08 블루 헤이즈','Q8uFRqyOfMI']), st('contour','쿨한 회색 셰딩','#A39088','シェーディング クール',['페리페라 브이 쉐딩 03 그레이쉬 쿨','Q8uFRqyOfMI']),
-      st('shadow','로즈 브라운 섀도','#B98379','アイシャドウ ローズブラウン'), st('glitter','애교살용 샴페인 펄','#F0DCC8','涙袋 ラメ'), st('falsies','위아래 가닥 속눈썹','#222222'), st('high','유리알 광 하이라이터','#F2E4DA','ハイライト 濡れツヤ',['캐트리스 모어 댄 글로우 하이라이터 030','Q8uFRqyOfMI']), st('lip','도톰해 보이는 글로스 립','#C96A6E','リップ プランパー')],
-    videos:[yt('Q8uFRqyOfMI','닝닝st 중녀 메이크업','설명란에 제품을 순서대로 정리, 쇼츠'), yt('cTKIvtY9wwo','도우인 메이크업 내가 아르켜줄게','한국어 튜토리얼'), yt('sFWC8VYZQj4','중녀가 되.. 도우인 메이크업 (가을 고양이)','자막 있음'), yt('9GjjfwrE-vY','중국 도우인 메이크업 해봄','에뛰드 제품을 지급받은 영상')]},
+    steps:[st('base','광이 도는 커버 쿠션','#F0D8C6','クッションファンデ ツヤ カバー'), st('conceal','애교살과 눈 밑용 컨실러','#EFD3C4','コンシーラー 涙袋'), st('contour','쿨한 회색 셰딩','#A39088','シェーディング クール'),
+      st('shadow','로즈 브라운 섀도','#B98379','アイシャドウ ローズブラウン'), st('glitter','애교살용 샴페인 펄','#F0DCC8','涙袋 ラメ'), st('falsies','위아래 가닥 속눈썹','#222222'), st('high','유리알 광 하이라이터','#F2E4DA','ハイライト 濡れツヤ'), st('lip','도톰해 보이는 글로스 립','#C96A6E','リップ プランパー')]},
 ];
 const mk = state.makeup;
 let mkLook = mk.last || MK_LOOKS[0].id, mkVid = null, mkPlaying = null, mkSel = null, mkEditing = null, mkDraft = null, mkvEditing = null, mkCap = null;
@@ -1646,9 +1628,9 @@ function buyLinks(s){
 function renderMkLooks(){
   let look = lookById(mkLook); if (!look){ look = MK_LOOKS[0]; mkLook = look.id; }
   $('mk-looks').innerHTML = mkLooks().map(l => `<button class="fchip" data-look="${esc(l.id)}" aria-pressed="${l.id === look.id}">${esc(l.name)}<span class="n">${readyCount(l)}/${l.steps.length}</span></button>`).join('');
-  const vids = [...look.videos, ...mk.videos.filter(v => v.mood === look.id).map(v => ({vid: v.vid, title: v.title || '제목 없음', url: v.url, note: '내가 추가한 영상'}))];
+  const vids = [...(look.videos || []), ...mk.videos.filter(v => v.mood === look.id).map(v => ({vid: v.vid, title: v.title || '제목 없음', url: v.url, note: '내가 추가한 영상'}))];
   const cur = vids.find(v => v.url === mkVid) || vids[0], ms = lookMatch(look), ready = ms.filter(m => m.it && m.near).length;
-  const screen = !cur ? '<p class="empty" style="padding:16px">연결된 영상이 없어요. 영상 추가에서 이 룩을 고르면 여기에 나와요.</p>'
+  const screen = !cur ? '<div class="bag-empty"><span>이 룩의 영상이 아직 없어요.</span><button class="btn" data-lookadd>영상 추가</button></div>'
     : cur.vid && mkPlaying === cur.url ? `<iframe class="vframe" src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(cur.vid)}?autoplay=1" title="${esc(cur.title)}" allow="autoplay; encrypted-media; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>`
     : `<button class="vthumb ${cur.vid ? 'has-img' : ''}" data-mkplay aria-label="${esc(cur.title)} 재생">${cur.vid ? `<img src="https://i.ytimg.com/vi/${encodeURIComponent(cur.vid)}/hqdefault.jpg" alt="" loading="lazy" onerror="this.parentNode.classList.remove('has-img');this.remove()">` : ''}<span class="ph">영상 보기</span><span class="play" aria-hidden="true">▶</span></button>`;
   $('mk-look').innerHTML = `<div class="look"><div>
@@ -1657,14 +1639,13 @@ function renderMkLooks(){
       ${cur ? `<p style="margin:8px 0 0"><a class="linkish" href="${esc(webUrl(cur.url))}" target="_blank" rel="noopener">원본 열기 ↗</a></p>` : ''}
     </div><div>
       <h4>${esc(look.name)}</h4><div class="meta">${esc(look.desc)}</div>
-      <ul class="pts">${look.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
       <p style="margin:14px 0 8px;font-weight:600">${ready === look.steps.length ? '지금 바로 할 수 있어요' : `${look.steps.length}단계 중 ${ready}단계 준비됨`}</p>
       ${look.steps.map((s, i) => { const m = ms[i], ok = m.it && m.near;
         const wished = mk.items.some(x => x.status === 'wish' && x.from === `${look.id}:${i}`);
         return `<div class="mstep"><i class="tone" style="background:${hexOr(s.hex)}"></i><div>
           <div class="top"><b style="font-weight:600">${kindOf(s.kind)[0]}</b><span class="st ${ok ? 'ok' : ''}">${ok ? '있음' : m.it ? '색이 달라요' : '없음'}</span></div>
           <div class="meta">${esc(s.need)}</div>
-          ${s.product ? `<div class="meta">${s.product[1] ? '영상 속 제품' : 'AI가 제안한 제품'}: ${esc(s.product[0])}</div>` : ''}
+          ${s.product ? `<div class="meta">AI가 제안한 제품: ${esc(s.product[0])}</div>` : ''}
           ${m.mine.length ? `<select data-mstep="${i}" aria-label="${kindOf(s.kind)[0]}에 쓸 내 도구"><option value="">${m.it && !m.fixed ? `자동: ${esc(mkName(m.it))}` : '자동으로 고르기'}</option>${m.mine.map(x => `<option value="${esc(x.id)}" ${m.fixed === x.id ? 'selected' : ''}>${esc(mkName(x))}</option>`).join('')}<option value="none" ${m.fixed === 'none' ? 'selected' : ''}>맞는 도구 없음</option></select>` : ''}
           ${ok ? '' : `<div class="buy">${buyLinks(s)}${wished ? '<span class="meta">사고 싶은 것에 담음</span>' : `<button class="linkish" data-mwish="${i}">사고 싶은 것에 담기</button>`}</div>`}
         </div></div>`; }).join('')}
@@ -1713,6 +1694,7 @@ $('mk-look').addEventListener('change', e => {
 });
 $('mk-look').onclick = e => {
   const pick = e.target.closest('[data-vpick]'), play = e.target.closest('[data-mkplay]'), wish = e.target.closest('[data-mwish]'), del = e.target.closest('[data-lookdel]'), look = lookById(mkLook);
+  if (e.target.closest('[data-lookadd]')){ openMkv(null); return; }
   if (pick){ mkVid = pick.dataset.vpick; mkPlaying = null; renderMkLooks(); }
   if (play){
     const url = $('mk-look').querySelector('.vpick[aria-pressed="true"]').dataset.vpick, info = parseVideo(url);
@@ -1841,7 +1823,7 @@ function lookFromAI(text){
   const steps = arr(d.steps).filter(s => s && MK_KIND[s.kind]).slice(0, 12).map(s => ({kind: s.kind, need: str(s.need, 80), hex: hexOr(s.hex), jq: str(s.jq, 60) || undefined, product: s.product ? [str(s.product, 90)] : undefined}));
   if (!steps.length) throw new Error('단계를 찾지 못했어요');
   const videos = arr(d.videos).map(v => ({v, i: v && parseVideo(str(v.url, 300))})).filter(x => x.i && x.i.vid).slice(0, 3).map(x => ({vid: x.i.vid, url: `https://www.youtube.com/watch?v=${encodeURIComponent(x.i.vid)}`, title: str(x.v.title, 120) || '영상', note: 'AI가 찾은 링크'}));
-  return {id: 'my-' + uid(), custom: true, name: str(d.name, 24) || '새 룩', desc: str(d.desc, 120), points: arr(d.points).slice(0, 5).map(p => str(p, 100)), steps, videos};
+  return {id: 'my-' + uid(), custom: true, name: str(d.name, 24) || '새 룩', desc: str(d.desc, 120), steps, videos};
 }
 $('mk-ai-go').onclick = async () => {
   const msg = $('mk-ai-msg'), btn = $('mk-ai-go'), q = $('mk-q').value.trim();
@@ -1850,7 +1832,7 @@ $('mk-ai-go').onclick = async () => {
   if (!key){ msg.textContent = '페이지 아래 ‘AI 코디 추천’에 OpenAI 키를 먼저 넣어 주세요. 키 없이는 위의 검색 버튼을 쓸 수 있어요.'; return; }
   btn.disabled = true; msg.textContent = '룩을 만드는 중… 30초쯤 걸릴 수 있어요.';
   const mine = mk.items.filter(x => x.status === 'have').map(x => `- ${mkName(x)} (${x.kind}, ${x.hex})`).join('\n') || '없음';
-  const text = `AI 드라마 속 메이크업을 실제로 따라 하고 싶어. 인물이 누구인지는 추측하지 말고 메이크업만 분석해줘.\n설명: ${q || '첨부한 장면 참고'}\n내 도구:\n${mine}\n\n비슷한 유튜브 메이크업 튜토리얼과 도쿄에서 살 수 있는 제품을 웹에서 찾아서, 아래 JSON 하나만 답해줘. 직접 확인한 영상 링크만 넣고, 없으면 videos를 빈 배열로 둬. 확인하지 못한 제품은 product를 null로 둬.\n{"name":"짧은 룩 이름","desc":"한 줄 설명","points":["따라 하는 요령 3개"],"steps":[{"kind":"${Object.keys(MK_KIND).join('|')} 중 하나","need":"필요한 색과 질감","hex":"#RRGGBB","jq":"일본어 쇼핑 검색어","product":"브랜드와 제품명 또는 null"}],"videos":[{"title":"제목","url":"https://www.youtube.com/watch?v=..."}]}`;
+  const text = `AI 드라마 속 메이크업을 실제로 따라 하고 싶어. 인물이 누구인지는 추측하지 말고 메이크업만 분석해줘.\n설명: ${q || '첨부한 장면 참고'}\n내 도구:\n${mine}\n\n비슷한 유튜브 메이크업 튜토리얼과 도쿄에서 살 수 있는 제품을 웹에서 찾아서, 아래 JSON 하나만 답해줘. 직접 확인한 영상 링크만 넣고, 없으면 videos를 빈 배열로 둬. 확인하지 못한 제품은 product를 null로 둬.\n{"name":"짧은 룩 이름","desc":"한 줄 설명","steps":[{"kind":"${Object.keys(MK_KIND).join('|')} 중 하나","need":"필요한 색과 질감","hex":"#RRGGBB","jq":"일본어 쇼핑 검색어","product":"브랜드와 제품명 또는 null"}],"videos":[{"title":"제목","url":"https://www.youtube.com/watch?v=..."}]}`;
   try{
     const content = [{type: 'input_text', text}];
     if (mkCap) content.push({type: 'input_image', image_url: await shrink(mkCap)});
