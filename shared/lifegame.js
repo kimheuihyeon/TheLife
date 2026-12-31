@@ -157,6 +157,8 @@ function skillOptions(stat, sel, emptyLabel) {
 }
 const DEFAULT_SUB = { 0: 'competence', 1: 'vitality', 2: 'competence', 3: 'authority', 5: 'capital', 6: 'communication', 7: 'optionality', 8: 'enjoyment' };
 const MANDALA_XP = 20;
+const SUB_XP = 10;          // 세부 목표를 하루 해낼 때마다
+const SUB_WEEK_DEFAULT = 3; // 횟수를 아직 정하지 않은 세부 목표
 let STATS = DEFAULT_STATS;
 const statOf = (id) => STATS.find((s) => s.id === id) || STATS[0] || { id: '', name: '', color: '#888' };
 const statName = (id) => statOf(id).name;
@@ -300,6 +302,14 @@ function normalize() {
   if (!state.rest || typeof state.rest !== 'object') state.rest = {};
   if (!Array.isArray(state.rules) || !state.rules.length) state.rules = [...DEFAULT_RULES];
   if (!Array.isArray(state.items)) state.items = [];
+  // 세부 목표: subWeek = 일주일에 몇 번(0이면 안 함), subLog = 날짜마다 해낸 세부 목표 번호
+  const sw = state.subWeek && typeof state.subWeek === 'object' ? state.subWeek : {}, sl = state.subLog && typeof state.subLog === 'object' ? state.subLog : {};
+  state.subWeek = {}; state.subLog = {};
+  for (const b of BLOCKS) if (Number.isInteger(sw[b]) && sw[b] >= 0 && sw[b] <= 7) state.subWeek[b] = sw[b];
+  for (const [k, v] of Object.entries(sl)) {
+    const ids = Array.isArray(v) ? [...new Set(v)].filter((b) => BLOCKS.includes(b)) : [];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(k) && ids.length) state.subLog[k] = ids;
+  }
   // Maintenance: last = 마지막으로 끝낸 날, prev = 그 전에 끝낸 날(되돌리기용), done = 이번 차례에 챙긴 물건
   const mt = state.maint && typeof state.maint === 'object' ? state.maint : {}, dayOr = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
   state.maint = { last: dayOr(mt.last), prev: dayOr(mt.prev), done: Array.isArray(mt.done) ? mt.done : [] };
@@ -356,6 +366,7 @@ function computeCtx() {
       }
     }
   }
+  for (const [k, ids] of Object.entries(state.subLog)) for (const b of ids) events.push({ k, stat: state.subStat[b], xp: SUB_XP, sk: state.subSkill[b] || '' });
   const st = {};
   for (const s of STATS) {
     let xp = 0, last30 = 0, last90 = 0, last7 = 0, last14 = 0;
@@ -847,7 +858,7 @@ function renderGameLine(ctx) {
   const got = TROPHIES.filter((x) => state.trophies[x.id]).length;
   const { cur } = assessInfo();
   const ps = boardScore(cur, POWER), fs = boardScore(cur, FREEDOM);
-  $('#gameLine').textContent = `오늘 퀘스트 ${done}/${active.length}개 완료, 트로피 ${got}/${TROPHIES.length}개.`
+  $('#gameLine').textContent = `오늘 퀘스트 ${done}/${active.length}개 완료,${(() => { const s = subsToday(); return s.length ? ` 이번 주 세부 목표 ${s.filter((x) => x.met).length}/${s.length}개 채움,` : ''; })()} 트로피 ${got}/${TROPHIES.length}개.`
     + (ps != null || fs != null ? ` Power ${ps != null ? ps.toFixed(1) : '—'} · Freedom ${fs != null ? fs.toFixed(1) : '—'}` : '');
 }
 
@@ -1065,13 +1076,48 @@ function toggleMaint(id) {
   }
   save(); refresh();
 }
+// ---------- 만다라트 세부 목표: 일주일(월~일)에 정한 횟수만큼 ----------
+const subDid = (b, k) => (state.subLog[k] || []).includes(b);
+function subInfo(b) {
+  const now = sod(new Date()), t = keyOf(now), dow = (now.getDay() + 6) % 7;
+  const days = Array.from({ length: 7 }, (_, i) => keyOf(addDays(now, i - dow)));
+  const goal = state.subWeek[b] ?? SUB_WEEK_DEFAULT, n = days.filter((k) => subDid(b, k)).length, on = subDid(b, t);
+  const before = n - (on ? 1 : 0), leftDays = 7 - dow;  // 오늘을 빼고 센 횟수, 오늘을 넣은 남은 날
+  // 순서는 오늘 체크로 바뀌지 않게 오늘을 빼고 정함
+  return { b, name: state.mandala[4][b].t.trim(), t, days, goal, n, on, met: n >= goal, metBefore: before >= goal, must: goal - before >= leftDays };
+}
+const subsToday = () => BLOCKS.map(subInfo).filter((s) => s.name && s.goal > 0)
+  .sort((a, b) => (a.metBefore - b.metBefore) || (b.must - a.must));
+function toggleSub(b, k = todayStr()) {
+  if (k > todayStr() || !state.mandala[4][b].t.trim()) return;
+  const ids = subDid(b, k) ? state.subLog[k].filter((x) => x !== b) : [...(state.subLog[k] || []), b];
+  if (ids.length) state.subLog[k] = ids; else delete state.subLog[k];
+  save(); refresh();
+}
+function subRows() {
+  const subs = subsToday();
+  if (!subs.length) return '';
+  return `<li class="qhead">만다라트 세부 목표</li>` + subs.map((s) => {
+    const acts = BLOCKS.map((c) => state.mandala[s.b][c]).filter((x) => x.t.trim() && !x.d).slice(0, 3).map((x) => x.t.trim());
+    const note = s.met ? '이번 주 목표를 채웠어요' : s.must && !s.on ? '<b>오늘 해야 해요</b>' : '';
+    return `<li class="goal ${s.on ? 'done' : ''}" style="--c:${statColor(state.subStat[s.b])}">
+      <button class="qchk" data-subday="${s.b}" aria-pressed="${s.on}" aria-label="${esc(s.name)} 오늘 해냄">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>
+      </button>
+      <div class="gbody"><div class="gtitle">${esc(s.name)}</div>
+        <div class="gmeta">이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div>
+        ${acts.length ? `<div class="gmeta">${esc(acts.join(', '))}</div>` : ''}</div>
+      <div class="week" aria-hidden="true">${s.days.map((k) => `<i class="${subDid(s.b, k) ? 'on' : ''}"></i>`).join('')}</div>
+    </li>`;
+  }).join('') + '<li class="qhead">매일 퀘스트</li>';
+}
 function renderQuests(ctx) {
   const d = new Date(), t = ctx.t;
   $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 체크할 때마다 능력치에 경험치가 쌓여요.`;
   const done = state.log[t] || [];
   const qs = state.quests.filter((q) => !q.archivedAt);
   const days7 = Array.from({ length: 7 }, (_, i) => keyOf(addDays(sod(d), i - 6)));
-  $('#quests').innerHTML = maintRow() + (qs.length ? qs.map((q) => {
+  $('#quests').innerHTML = maintRow() + subRows() + (qs.length ? qs.map((q) => {
     const on = done.includes(q.id);
     const streak = ctx.streakOf((k) => (state.log[k] || []).includes(q.id));
     const week = days7.map((k) => `<i class="${(state.log[k] || []).includes(q.id) ? 'on' : ''}"></i>`).join('');
@@ -1091,6 +1137,8 @@ function renderQuests(ctx) {
 $('#quests').addEventListener('click', (e) => {
   const mb = e.target.closest('[data-maint]');
   if (mb) return toggleMaint(mb.dataset.maint);
+  const sb = e.target.closest('[data-subday]');
+  if (sb) return toggleSub(Number(sb.dataset.subday));
   const chk = e.target.closest('[data-q]');
   const del = e.target.closest('[data-del]');
   const t = todayStr();
@@ -1132,6 +1180,12 @@ $('#note').addEventListener('change', () => refresh());
 
 // ---------- 만다라트 ----------
 let mmode = 'edit';
+function subWeekHTML(b, label) {
+  const s = subInfo(b), wd = ['월', '화', '수', '목', '금', '토', '일'];
+  return `<select data-subweek="${b}" aria-label="${esc(label)} 일주일 횟수">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}"${n === s.goal ? ' selected' : ''}>${n ? (n === 7 ? '매일' : `주 ${n}번`) : '횟수 없음'}</option>`).join('')}</select>
+    <div class="subweek">${s.days.map((k, i) => `<button type="button" data-subof="${b}" data-day="${k}" aria-pressed="${subDid(b, k)}"${k > s.t ? ' disabled' : ''}${k === s.t ? ' class="now-d"' : ''} aria-label="${esc(label)} ${wd[i]}요일">${wd[i]}</button>`).join('')}
+      <span>${s.goal ? `이번 주 ${s.n}/${s.goal}번${s.met ? ' 채움' : ''}` : `이번 주 ${s.n}번`}</span></div>`;
+}
 function renderMandala(ctx) {
   const m = state.mandala;
   let html = '';
@@ -1143,6 +1197,8 @@ function renderMandala(ctx) {
       else if (b === 4) { cls += ' sub'; text = m[4][c].t; ph = '세부 목표'; stat = state.subStat[c]; }
       else if (c === 4) { cls += ' mirror'; text = m[4][b].t; ph = '세부 목표'; stat = state.subStat[b]; }
       else { cls += ' action'; text = m[b][c].t; stat = state.subStat[b]; if (text.trim() && m[b][c].d) cls += ' done'; }
+      const sub = b === 4 && c !== 4 ? c : b !== 4 && c === 4 ? b : null;
+      if (sub != null && mmode === 'check' && subDid(sub, ctx.t)) cls += ' today';
       text = text.trim();
       if (!text) cls += ' blank';
       const style = stat ? ` style="--c:${statColor(stat)}"` : '';
@@ -1155,7 +1211,7 @@ function renderMandala(ctx) {
   $('#mprog').textContent = `실천 ${ctx.actDone}/64`;
   $('#mhint').textContent = mmode === 'edit'
     ? '칸을 눌러 내용을 적어요. 가운데는 핵심 목표, 그 둘레 8칸은 세부 목표, 바깥 블록의 칸은 실천이에요.'
-    : `실천 칸을 눌러 완료를 표시해요. 완료할 때마다 그 세부 목표의 능력치에 +${MANDALA_XP} XP.`;
+    : `세부 목표를 누르면 오늘 해낸 것으로 체크돼요(+${SUB_XP} XP). 바깥 실천 칸은 다 끝냈을 때 한 번 눌러요(+${MANDALA_XP} XP).`;
   const opts = (sel) => STATS.map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   $('#subgoals').innerHTML = BLOCKS.map((b, i) => {
     const name = m[4][b].t.trim(), n = ctx.blockDone[b];
@@ -1164,7 +1220,8 @@ function renderMandala(ctx) {
       <span class="name ${name ? '' : 'blank'}">${esc(label)}</span>
       <select data-sub="${b}" aria-label="${esc(label)} 능력치">${opts(state.subStat[b])}</select>
       ${fieldsOf(state.subStat[b]).length ? `<select data-subsk="${b}" aria-label="${esc(label)} 분야">${skillOptions(state.subStat[b], state.subSkill[b] || '', '분야 없음')}</select>` : ''}
-      <span class="prog">${n}/8</span>
+      ${name ? subWeekHTML(b, label) : ''}
+      <span class="prog">실천 ${n}/8</span>
       <div class="bar"><i style="width:${n / 8 * 100}%"></i></div>
     </li>`;
   }).join('');
@@ -1181,7 +1238,12 @@ $('#mandala').addEventListener('click', (e) => {
   let b = Number(el.dataset.b), c = Number(el.dataset.c);
   const isAction = b !== 4 && c !== 4;
   if (mmode === 'check') {
-    if (!isAction) return;
+    if (!isAction) {
+      if (b === 4 && c === 4) return;
+      const sub = b === 4 ? c : b;
+      if (!state.mandala[4][sub].t.trim()) { toast('<span>작성 모드에서 먼저 세부 목표를 적어 주세요</span>'); return; }
+      toggleSub(sub); return;
+    }
     const cell = state.mandala[b][c];
     if (!cell.t.trim()) { toast('<span>작성 모드에서 먼저 실천 내용을 적어 주세요</span>'); return; }
     cell.d = cell.d ? null : todayStr();
@@ -1227,7 +1289,13 @@ $('#toQuest').addEventListener('click', () => {
   refresh();
   toast(`<span>"${esc(name)}"을(를) 오늘의 퀘스트에 추가했어요</span>`);
 });
+$('#subgoals').addEventListener('click', (e) => {
+  const d = e.target.closest('[data-subof]');
+  if (d) toggleSub(Number(d.dataset.subof), d.dataset.day);
+});
 $('#subgoals').addEventListener('change', (e) => {
+  const w = e.target.closest('[data-subweek]');
+  if (w) { state.subWeek[w.dataset.subweek] = Number(w.value); save(); refresh(); return; }
   const k = e.target.closest('[data-subsk]');
   if (k) {
     if (k.value) state.subSkill[k.dataset.subsk] = k.value; else delete state.subSkill[k.dataset.subsk];

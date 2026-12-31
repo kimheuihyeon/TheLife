@@ -89,6 +89,7 @@ function collect(y) {
   const day = {}, D = (k) => day[k] || (day[k] = { q: 0, note: '' }), qn = {}, xp = {};
   const addXp = (stat, v) => { xp[stat] = (xp[stat] || 0) + v; };
   Object.entries(S.log).forEach(([k, ids]) => { if (inY(k)) arr(ids).forEach((id) => { const q = Q[id]; if (!q) return; D(k).q++; qn[id] = (qn[id] || 0) + 1; addXp(q.stat, q.xp); }); });
+  Object.entries(obj(S.subLog)).forEach(([k, bs]) => { if (inY(k)) arr(bs.map(String)).forEach((b) => { D(k).q++; addXp(S.subStat[b], 10); }); });
   Object.entries(S.notes).forEach(([k, v]) => { if (inY(k) && String(v).trim()) D(k).note = String(v).trim(); });
   const M = arr(K.mandala).length === 9 ? K.mandala : null;
   if (M) BLOCKS.forEach((b) => BLOCKS.forEach((c) => { const x = M[b][c]; if (x && x.t && inY(x.d)) { D(x.d).q++; addXp(S.subStat[b], 20); } }));
@@ -278,7 +279,7 @@ let year = thisYear(), month = pad(new Date().getMonth() + 1), pages = [], R = n
 function yearsWithData() {
   const S = window.LifeGame.data, ys = new Set([thisYear()]);
   const eat = (k) => { const y = String(k).slice(0, 4); if (/^(19|20)\d\d$/.test(y) && y <= thisYear()) ys.add(y); };
-  [S.log, S.notes, S.rest, S.assess, obj(read('lifegame.body.v1').weights), obj(read('lifegame.wealth.v1').checks), obj(read('lifegame.wealth.v1').nospend), read(KEEP), state.years].forEach((o) => Object.keys(o).forEach(eat));
+  [S.log, obj(S.subLog), S.notes, S.rest, S.assess, obj(read('lifegame.body.v1').weights), obj(read('lifegame.wealth.v1').checks), obj(read('lifegame.wealth.v1').nospend), read(KEEP), state.years].forEach((o) => Object.keys(o).forEach(eat));
   arr(read('lifegame.wardrobe.v1').log).forEach((e) => eat(e.date));
   return [...ys].sort().reverse();
 }

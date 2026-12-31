@@ -216,7 +216,8 @@ ul.goal-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid va
 .cell.core { background: var(--clay); border-color: var(--clay); color: #fff; font-weight: 600; }
 .cell.sub, .cell.mirror { border-color: var(--c); color: var(--c); font-weight: 600; background: color-mix(in srgb, var(--c) 9%, var(--bg)); }
 .cell.action.done { background: var(--c); border-color: var(--c); color: #fff; }
-.checkmode .cell.core, .checkmode .cell.sub, .checkmode .cell.mirror { cursor: default; }
+.checkmode .cell.core { cursor: default; }
+.cell.today { background: var(--c); color: #fff; }
 .hint { font-size: 13px; color: var(--muted); margin: 14px 0 0; }
 .subgoals { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
 .subgoal { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 12px 0; border-bottom: 1px solid var(--line); }
@@ -224,7 +225,16 @@ ul.goal-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid va
 .subgoal .name { font-weight: 500; display: flex; align-items: center; gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .subgoal .name::before { content: ""; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 .subgoal .name.blank { color: var(--muted); font-weight: 400; }
-.subgoal .prog { font-size: 13px; color: var(--muted); width: 3em; text-align: right; }
+.subgoal .prog { font-size: 13px; color: var(--muted); margin-left: auto; white-space: nowrap; }
+.subgoal select { max-width: 100%; }
+.subweek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.subweek button { width: 34px; height: 34px; padding: 0; font: inherit; font-size: 13px; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--ink); cursor: pointer; }
+.subweek button.now-d { border: 1.5px solid var(--c); font-weight: 600; }
+.subweek button[aria-pressed="true"] { background: var(--c); border-color: var(--c); color: #fff; }
+.subweek button:disabled { color: var(--faint); cursor: default; }
+.subweek span { font-size: 13px; color: var(--muted); margin-left: 4px; }
+.qhead { font-size: 13px; color: var(--muted); padding: 18px 0 8px; border-bottom: 1px solid var(--line); }
+.gmeta b { color: var(--clay); font-weight: 600; }
 .subgoal .bar { flex-basis: 100%; height: 3px; background: var(--line); border-radius: 999px; overflow: hidden; }
 .subgoal .bar i { display: block; height: 100%; background: var(--c); }
 
