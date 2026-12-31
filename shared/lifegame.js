@@ -300,6 +300,9 @@ function normalize() {
   if (!state.rest || typeof state.rest !== 'object') state.rest = {};
   if (!Array.isArray(state.rules) || !state.rules.length) state.rules = [...DEFAULT_RULES];
   if (!Array.isArray(state.items)) state.items = [];
+  // Maintenance: last = 마지막으로 끝낸 날, prev = 그 전에 끝낸 날(되돌리기용), done = 이번 차례에 챙긴 물건
+  const mt = state.maint && typeof state.maint === 'object' ? state.maint : {}, dayOr = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
+  state.maint = { last: dayOr(mt.last), prev: dayOr(mt.prev), done: Array.isArray(mt.done) ? mt.done : [] };
   state.items.forEach((it) => {
     if (!RARITY_KEYS.includes(it.tier)) it.tier = 'common';
     if (!['use', 'keep', 'gone', 'wish'].includes(it.status)) it.status = 'use';
@@ -1028,13 +1031,47 @@ function renderStatOptions() {
   if (STATS.some((s) => s.id === v)) sel.value = v;
   syncQuestSk();
 }
+// ---------- Maintenance: 사용 중인 물건을 2주에 한 번 돌보기 ----------
+const MAINT_DAYS = 14;
+function maintInfo() {
+  const t = todayStr(), m = state.maint, using = state.items.filter((it) => it.status === 'use');
+  const next = m.last ? keyOf(addDays(parse(m.last), MAINT_DAYS)) : t;
+  const doneToday = m.last === t, due = using.length > 0 && next <= t;
+  return { t, m, using, next, doneToday, due, show: using.length > 0 && (due || doneToday), late: due && m.last ? diffKeys(next, t) : 0 };
+}
+function maintRow() {
+  const { m, using, doneToday, late, show } = maintInfo();
+  if (!show) return '';
+  const n = using.filter((it) => doneToday || m.done.includes(it.id)).length;
+  return `<li class="goal maint ${doneToday ? 'done' : ''}" style="--c:var(--clay)">
+    <button class="qchk" data-maint="all" aria-pressed="${doneToday}" aria-label="Maintenance 완료">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>
+    </button>
+    <div class="gbody"><div class="gtitle">Maintenance</div>
+      <div class="gmeta">사용 중인 물건 ${n}/${using.length} · 2주에 한 번${late > 0 ? ` · ${late}일 밀림` : ''}</div>
+      <div class="maint-items">${using.map((it) => `<button type="button" data-maint="${esc(it.id)}" aria-pressed="${doneToday || m.done.includes(it.id)}">${esc(it.icon || '')} ${esc(it.name)}</button>`).join('')}</div></div>
+  </li>`;
+}
+function toggleMaint(id) {
+  const { t, m, using, doneToday } = maintInfo(), ids = using.map((it) => it.id);
+  const finish = () => { m.prev = m.last; m.last = t; m.done = []; };
+  if (doneToday) {  // 오늘 끝낸 것을 되돌림. 물건을 눌렀으면 그 물건만 다시 남김
+    m.last = m.prev; m.prev = null;
+    m.done = id === 'all' ? [] : ids.filter((x) => x !== id);
+  } else if (id === 'all') finish();
+  else {
+    m.done = m.done.includes(id) ? m.done.filter((x) => x !== id) : [...m.done, id];
+    if (ids.every((x) => m.done.includes(x))) finish();
+  }
+  save(); refresh();
+}
 function renderQuests(ctx) {
   const d = new Date(), t = ctx.t;
   $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 체크할 때마다 능력치에 경험치가 쌓여요.`;
   const done = state.log[t] || [];
   const qs = state.quests.filter((q) => !q.archivedAt);
   const days7 = Array.from({ length: 7 }, (_, i) => keyOf(addDays(sod(d), i - 6)));
-  $('#quests').innerHTML = qs.length ? qs.map((q) => {
+  $('#quests').innerHTML = maintRow() + (qs.length ? qs.map((q) => {
     const on = done.includes(q.id);
     const streak = ctx.streakOf((k) => (state.log[k] || []).includes(q.id));
     const week = days7.map((k) => `<i class="${(state.log[k] || []).includes(q.id) ? 'on' : ''}"></i>`).join('');
@@ -1047,11 +1084,13 @@ function renderQuests(ctx) {
       <div class="week" aria-hidden="true">${week}</div>
       <button class="del" data-del="${q.id}" aria-label="${esc(q.name)} 삭제">×</button>
     </li>`;
-  }).join('') : '<li class="empty">아래에서 매일 하고 싶은 일을 퀘스트로 추가해 보세요.</li>';
+  }).join('') : '<li class="empty">아래에서 매일 하고 싶은 일을 퀘스트로 추가해 보세요.</li>');
   const note = $('#note');
   if (document.activeElement !== note) note.value = state.notes[t] || '';
 }
 $('#quests').addEventListener('click', (e) => {
+  const mb = e.target.closest('[data-maint]');
+  if (mb) return toggleMaint(mb.dataset.maint);
   const chk = e.target.closest('[data-q]');
   const del = e.target.closest('[data-del]');
   const t = todayStr();
@@ -1767,6 +1806,10 @@ function renderInventory(ctx) {
     <div class="stat"><div class="k">장착</div><div class="v">${v.eqStats}/${STATS.length}</div><div class="s">능력치에 장착한 물건</div></div>
     <div class="stat"><div class="k">가장 오래 쓴 물건</div><div class="v">${v.oldest ? `${esc(v.oldest.icon || '')} ${esc(v.oldest.name)}` : '—'}</div><div class="s">${v.oldest ? yearsText(v.oldest) : '물건을 추가해 보세요'}</div></div>
     <div class="stat"><div class="k">${v.priced ? '보유 물건 구입가' : '위시리스트'}</div><div class="v">${v.priced ? money(v.value) : `${v.wishN}개`}</div><div class="s">${v.priced ? `위시 ${v.wishN}개${v.wishValue ? ` · ${money(v.wishValue)}` : ''}` : (v.wishValue ? `합계 ${money(v.wishValue)}` : '갖고 싶은 물건')}</div></div>`;
+  const mi = maintInfo();
+  $('#maintNote').textContent = !mi.using.length ? "상태가 '사용 중'인 물건이 생기면 2주에 한 번 오늘의 퀘스트에 Maintenance가 올라와요."
+    : mi.due ? `사용 중인 물건 ${mi.using.length}개의 Maintenance가 오늘의 퀘스트에 올라와 있어요.`
+    : `다음 Maintenance는 ${Number(mi.next.slice(5, 7))}월 ${Number(mi.next.slice(8))}일이에요. 그날 오늘의 퀘스트에 올라와요.`;
   $('#loadout').innerHTML = STATS.map((s) => {
     const eq = state.items.filter((it) => it.equipped && it.status === 'use' && it.stat === s.id);
     return `<div class="lo" style="--c:${s.color}"><div class="k"><i></i>${esc(s.name)}</div>

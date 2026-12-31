@@ -188,6 +188,14 @@ ul.goal-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid va
 }
 .qchk[aria-pressed="true"] { background: var(--c); color: #fff; }
 .qchk svg { width: 13px; height: 13px; }
+/* Maintenance: 사용 중인 물건을 하나씩 눌러 챙김 */
+.goal.maint { align-items: flex-start; }
+.maint-items { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.maint-items button {
+  font: inherit; font-size: 13px; text-align: left; color: var(--ink); background: transparent; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; overflow-wrap: anywhere;
+}
+.maint-items button[aria-pressed="true"] { background: var(--surface); color: var(--muted); text-decoration: line-through; }
 .week { display: flex; gap: 3px; flex: none; }
 .week i { width: 6px; height: 6px; border-radius: 50%; background: var(--line); }
 .week i.on { background: var(--c); }

@@ -38,7 +38,7 @@
 @media (max-width: 640px) {
   .hm-food { flex-wrap: wrap; row-gap: 10px; }
   .hm-food .hm-open { flex-basis: calc(100% - 140px); }
-  .hm-food .hm-cnt { flex: 1 0 calc(100% - 200px); max-width: none; margin-left: 36px; justify-content: flex-start; }
+  .hm-food .hm-cnt { flex: 1 0 calc(100% - 250px); max-width: none; margin-left: 36px; justify-content: flex-start; }
 }
 
 /* 몇 끼 더 */
@@ -51,7 +51,7 @@
 .hm-days li > b { font-weight: 600; }
 .hm-days span { display: block; }
 .hm-days em { font-style: normal; color: var(--clay); margin-right: 8px; }
-.hm-skip { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.hm-act [data-main][aria-pressed="true"] { background: var(--clay); border-color: var(--clay); color: #fff; }
 .hm-opts { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 14px; }
 .hm-opts label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
 .hm-days em.out, .hm-days .out { color: var(--muted); }
@@ -127,7 +127,7 @@ dialog .igrid input { flex: none; }
     </form>
 
     <h2 id="meals">몇 끼 더 먹을 수 있을까</h2>
-    <p class="sub">위에 남은 개수로 계산해요. 한 사람의 한 끼는 한 그릇 요리 하나, 주식과 메인 하나씩, 또는 주식 하나와 반찬 둘이에요.</p>
+    <p class="sub">위 목록에서 '메인'을 켠 음식만 세요. 메인 하나가 한 사람의 한 끼예요.</p>
     <div class="hm-opts">
       <label>먹는 사람<select id="mPeople"></select></label>
       <label>하루<select id="mPer"><option value="1">1끼</option><option value="2">2끼</option><option value="3">3끼</option></select></label>
@@ -188,11 +188,10 @@ dialog .igrid input { flex: none; }
       <label>보관 장소<select id="fdPlace"></select></label>
       <label>남은 개수<input type="number" id="fdCnt" min="1" max="999" step="1" inputmode="numeric" required></label>
       <label>단위<input type="text" id="fdUnit" maxlength="4" placeholder="개"></label>
-      <label>끼니에서의 역할<select id="fdRole"></select></label>
-      <label>한 사람이 한 끼에 쓰는 개수<input type="number" id="fdPer" min="1" max="99" step="1" inputmode="numeric" required></label>
       <label>크기·용량 (선택)<input type="text" id="fdQty" maxlength="16" placeholder="예: 500g, 큰 통"></label>
       <label>유통기한<input type="date" id="fdExp"></label>
       <label>넣은 날<input type="date" id="fdAdded"></label>
+      <label class="icheck" style="grid-column:1/-1;display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;font-size:14px;color:var(--ink)"><input type="checkbox" id="fdMain"> 메인 (하나에 한 끼)</label>
       <textarea id="fdMemo" rows="2" maxlength="120" placeholder="한 줄 메모"></textarea>
     </div>
     <div class="row">
@@ -277,18 +276,12 @@ const plusMonth = (k) => {
 const UNITS = '개|봉지|봉|병|팩|장|알|캔|공기|모|인분|그릇|마리|토막|통|컵|줄|단|쪽|조각|박스';
 const COUNT_RE = new RegExp(`^(\\d{1,3})\\s*(${UNITS})$`);
 const NAME_RE = new RegExp(`^(.+?)\\s+(\\d{1,3})\\s*(${UNITS})?$`);  // "계란 6개" → 계란, 6, 개
-const ROLES = [['staple', '주식 (밥·빵)'], ['main', '메인 (국·고기)'], ['side', '반찬'], ['bowl', '한 그릇 요리'], ['none', '끼니에 안 넣음']];
-// 이름으로 역할을 짐작. 틀리면 음식을 눌러 바꿀 수 있고, 바꾼 값이 우선
-function guessRole(name) {
-  if (/가루|소스|양념|설탕|육수|과자|주스|음료/.test(name)) return 'none';
-  if (/김밥|볶음밥|비빔밥|덮밥|주먹밥|오므라이스|라면|컵라면|만두|피자|도시락|샌드위치|햄버거|파스타|스파게티|떡볶이|죽$/.test(name)) return 'bowl';
-  if (/밥|빵|베이글|떡|국수|우동|소면/.test(name)) return 'staple';
-  if (/찌개|국$|탕$|전골|카레|고기|삼겹|목살|스테이크|닭|생선|연어|고등어|두부|돈까스|커틀릿/.test(name)) return 'main';
-  if (/김치|나물|계란|달걀|반찬|샐러드|멸치|장아찌|소시지|햄|어묵|^김$|조림|무침|깍두기/.test(name)) return 'side';
-  return 'none';
+// 메인인지 이름으로 짐작. '메인' 버튼으로 바꾸면 그 값이 우선
+function guessMain(name) {
+  if (/가루|소스|양념|설탕|육수|과자|주스|음료|반찬|조림|장아찌|멸치|통조림/.test(name)) return false;
+  return /김밥|볶음밥|비빔밥|덮밥|주먹밥|오므라이스|라면|만두|피자|도시락|샌드위치|햄버거|파스타|스파게티|떡볶이|죽$|찌개|국$|탕$|전골|카레|고기|삼겹|목살|스테이크|닭|생선|연어|고등어|두부|돈까스|커틀릿/.test(name);
 }
-const roleOf = (f) => f.role || guessRole(f.name);
-const perOf = (f) => f.per || (f.unit === '장' && /빵/.test(f.name) ? 2 : 1);
+const isMain = (f) => (typeof f.main === 'boolean' ? f.main : guessMain(f.name));
 
 /* ── 저장 ── */
 function load() {
@@ -301,8 +294,9 @@ function load() {
     // 예전에 글자로 적은 양("2개")은 개수로 옮김. "500g", "반 통"은 그대로 두고 1개로 셈
     if (!(parseInt(f.cnt, 10) > 0)) { const m = COUNT_RE.exec(String(f.qty || '').trim()); f.cnt = m ? Math.max(1, +m[1]) : 1; if (m) { f.unit = m[2]; f.qty = ''; } }
     f.cnt = Math.min(999, parseInt(f.cnt, 10)); f.unit = String(f.unit || '개').slice(0, 4);
-    f.per = parseInt(f.per, 10) > 0 ? parseInt(f.per, 10) : null;
-    if (!ROLES.some(([k]) => k === f.role)) f.role = '';
+    // 예전의 역할(주식·메인·반찬·한 그릇 요리)은 메인인지 아닌지로만 옮김
+    if (typeof f.main !== 'boolean') f.main = f.role ? f.role === 'main' || f.role === 'bowl' : null;
+    delete f.role; delete f.per;
   });
   s.meal = s.meal && typeof s.meal === 'object' ? s.meal : {};
   s.meal.people = Math.min(6, Math.max(1, parseInt(s.meal.people, 10) || 1));
@@ -394,7 +388,7 @@ function renderFood() {
   const list = sortedFood(state.food.filter((x) => f === 'all' || x.place === f));
   $('foodList').innerHTML = list.length ? list.map((x) => {
     const d = dueInfo(x);
-    const meta = [f === 'all' ? PLACE_NAME[x.place] : '', x.added ? `${md(x.added)}에 넣음` : '', perOf(x) > 1 ? `한 끼에 ${perOf(x)}${x.unit}` : '', x.memo || ''].filter(Boolean).join(' · ');
+    const meta = [f === 'all' ? PLACE_NAME[x.place] : '', x.added ? `${md(x.added)}에 넣음` : '', x.memo || ''].filter(Boolean).join(' · ');
     return `<li class="goal hm-food ${d.cls}" data-id="${x.id}">
       <button type="button" class="chk" data-eat aria-label="다 먹음: ${esc(x.name)}"></button>
       <button type="button" class="hm-open" data-edit>
@@ -402,8 +396,9 @@ function renderFood() {
         ${meta ? `<div class="gmeta">${esc(meta)}</div>` : ''}
       </button>
       ${d.text ? `<span class="hm-due ${d.cls}">${d.text}</span>` : ''}
-      <div class="hm-cnt">${'<i></i>'.repeat(Math.min(x.cnt, 10))}<b>${x.cnt}${esc(x.unit)}</b></div>
+      <div class="hm-cnt">${'<i></i>'.repeat(Math.min(x.cnt, 8))}<b>${x.cnt}${esc(x.unit)}</b></div>
       <div class="hm-act">
+        <button type="button" class="btn ghost small" data-main aria-pressed="${isMain(x)}" aria-label="${esc(x.name)} 메인">메인</button>
         <button type="button" class="btn ghost small" data-use aria-label="${esc(x.name)} 하나 씀">하나 씀</button>
         <button type="button" class="btn ghost small" data-more aria-label="${esc(x.name)} 하나 더">+1</button>
       </div>
@@ -422,35 +417,15 @@ function slotNow() {
   return Math.max(0, a.indexOf(h < 10 ? '아침' : h < 15 ? '점심' : '저녁'));
 }
 const dayKey = (n) => { const d = new Date(); return keyOf(new Date(d.getFullYear(), d.getMonth(), d.getDate() + n)); };
-// foods: [{t: 역할, n: 몇 인분, d: 먹을 수 있는 마지막 날(오늘 = 0)}]
-// 한 사람분씩 채워 가며 가능한 조합을 모두 넓혀 보고, 가장 오래 이어지는 것을 고름
+// 메인을 기한이 가까운 것부터 한 끼에 하나씩 씀. foods: [{n: 개수, d: 먹을 수 있는 마지막 날(오늘 = 0)}]
 function solveMeals(foods, P, dayOf, max) {
-  const ord = foods.map((_, i) => i).sort((a, b) => (foods[a].d === foods[b].d ? 0 : foods[a].d - foods[b].d));
-  let layer = [{ n: foods.map((f) => f.n), prev: null, use: null }], k = 0;
-  for (; k < max; k++) {
-    const day = dayOf(Math.floor(k / P)), next = new Map();
-    for (const s of layer) {
-      const get = (t) => ord.filter((i) => foods[i].t === t && foods[i].d >= day && s.n[i] > 0);
-      const b = get('bowl'), r = get('staple'), m = get('main'), e = get('side'), o = [];
-      if (b.length) o.push([b[0]]);
-      if (r.length && m.length) o.push([r[0], m[0]]);
-      if (r.length && e.length > 1) o.push([r[0], e[0], e[1]]);
-      if (r.length && e.length && s.n[e[0]] > 1) o.push([r[0], e[0], e[0]]);
-      const soon = (u) => Math.min(...u.map((i) => foods[i].d));
-      o.sort((x, y) => { const a = soon(x), c = soon(y); return a === c ? 0 : a - c; });
-      for (const u of o) {
-        const n = s.n.slice(); u.forEach((i) => n[i]--);
-        const key = n.join(); if (!next.has(key)) next.set(key, { n, prev: s, use: u });
-      }
-    }
-    if (!next.size) break;
-    // 경우의 수가 너무 많아지면 고르게 솎아 냄
-    const all = [...next.values()], keep = Math.max(60, Math.floor(60000 / max));
-    layer = all.length > keep ? Array.from({ length: keep }, (_, i) => all[Math.floor(i * all.length / keep)]) : all;
+  const n = foods.map((f) => f.n), ord = foods.map((_, i) => i).sort((a, b) => (foods[a].d === foods[b].d ? 0 : foods[a].d - foods[b].d)), uses = [];
+  while (uses.length < max) {
+    const day = dayOf(Math.floor(uses.length / P)), i = ord.find((x) => n[x] > 0 && foods[x].d >= day);
+    if (i == null) break;
+    n[i]--; uses.push(i);
   }
-  let s = layer[0]; const uses = [];
-  while (s.prev) { uses.unshift(s.use); s = s.prev; }
-  return { meals: Math.floor(k / P), uses };
+  return { meals: Math.floor(uses.length / P), uses };
 }
 // 회사에서 먹는 점심: 요일을 모르니 화·목·수·월·금 순서로 채움. 2.5면 2번인 주와 3번인 주가 번갈아 옴
 const OUT_DAYS = [2, 4, 3, 1, 5];
@@ -461,14 +436,14 @@ function isOutLunch(n) {
   const times = week % 2 ? Math.ceil(state.meal.out) : Math.floor(state.meal.out);
   return OUT_DAYS.slice(0, times).includes(d.getDay());
 }
-let mealGap = null;  // 다음 장보기까지 모자란 인분
+let mealGap = 0;  // 다음 장보기까지 모자란 메인 개수
 function renderMeals() {
   const P = state.meal.people, D = state.meal.perDay, st = slotNow(), names = SLOTS[D];
   $('mPeople').innerHTML = [1, 2, 3, 4, 5, 6].map((n) => `<option value="${n}"${n === P ? ' selected' : ''}>${n}명</option>`).join('');
   $('mPer').value = D;
   $('mNext').innerHTML = names.map((n, i) => `<option value="${i}"${i === st ? ' selected' : ''}>오늘 ${n}</option>`).join('');
-  const inn = state.food.filter((f) => roleOf(f) !== 'none' && dueInfo(f).days >= 0);
-  const F = inn.map((f) => ({ t: roleOf(f), n: Math.floor(f.cnt / perOf(f)), d: dueInfo(f).days }));
+  const inn = state.food.filter((f) => isMain(f) && dueInfo(f).days >= 0);
+  const F = inn.map((f) => ({ n: f.cnt, d: dueInfo(f).days }));
   // 집에서 먹는 끼니만 차례로 늘어놓음
   const MAX = 120, seq = [];
   for (let i = st; seq.length < MAX; i++) {
@@ -481,8 +456,8 @@ function renderMeals() {
   const left = F.map((f) => f.n), days = {};
   for (let m = 0; m < R.meals; m++) {
     const c = new Map();
-    R.uses.slice(m * P, m * P + P).flat().forEach((i) => { c.set(i, (c.get(i) || 0) + 1); left[i]--; });
-    const txt = [...c].map(([i, n]) => `${inn[i].name} ${n * perOf(inn[i])}${inn[i].unit}`).join(', ');
+    R.uses.slice(m * P, m * P + P).forEach((i) => { c.set(i, (c.get(i) || 0) + 1); left[i]--; });
+    const txt = [...c].map(([i, n]) => `${inn[i].name} ${n}${inn[i].unit}`).join(', ');
     (days[dayOf(m)] ||= []).push({ s: label(m), h: `<span><em>${label(m)}</em>${esc(txt)}</span>` });
   }
   Object.keys(days).forEach((d) => {
@@ -491,29 +466,26 @@ function renderMeals() {
   // 다음 장보기 전날까지 집에서 먹을 끼니와 견줌
   const until = daysBetween(today(), state.meal.shop), need = seq.filter((x) => x.day < until).length;
   const farther = need >= MAX, short = Math.max(0, need - R.meals), shopName = md(state.meal.shop);
-  mealGap = null;
+  mealGap = 0;
   let shopTxt = `다음 장보기(${shopName})까지 집에서 먹을 ${need}${farther ? '끼 이상' : '끼'}는 지금 있는 것으로 충분해요.`;
   if (short) {
-    const keepN = (t) => F.reduce((a, f, i) => a + (f.t === t && f.d >= until - 1 ? left[i] : 0), 0);
-    const T = short * P;
-    mealGap = { staple: Math.max(0, T - keepN('staple')), main: Math.max(0, T - keepN('main') - Math.floor(keepN('side') / 2)) };
-    const what = [mealGap.staple && `주식 ${mealGap.staple}인분`, mealGap.main && `메인 ${mealGap.main}인분`].filter(Boolean).join(', ');
-    shopTxt = `다음 장보기(${shopName})까지 집에서 먹을 ${need}끼 중 <b>${short}끼가 모자라요.</b> ${what}을 채우면 맞아요.`;
+    // 장보기 전날까지 남아 있을 메인은 빼고 셈 (여러 명일 때 한 끼가 안 돼 남은 것)
+    mealGap = Math.max(0, short * P - F.reduce((a, f, i) => a + (f.d >= until - 1 ? left[i] : 0), 0));
+    shopTxt = `다음 장보기(${shopName})까지 집에서 먹을 ${need}끼 중 <b>${short}끼가 모자라요.</b> 메인 ${mealGap}개를 채우면 맞아요.`;
   }
   const dayLi = ([d, a]) => `<li><b>${+d === 0 ? '오늘' : +d === 1 ? '내일' : md(dayKey(+d))}</b><div>${a.map((x) => x.h).join('')}</div></li>`;
   const list = Object.entries(days);
   $('mOut').innerHTML = OUT_NAMES.map(([v, n]) => `<option value="${v}"${v === state.meal.out ? ' selected' : ''}>${n}</option>`).join('');
   $('mOut').parentElement.hidden = D < 2;
   $('mShop').value = state.meal.shop; $('mShop').min = dayKey(1);
-  const last = R.meals - 1, skip = state.food.filter((f) => roleOf(f) === 'none'), over = state.food.filter((f) => dueInfo(f).days < 0).length;
+  const last = R.meals - 1, over = state.food.filter((f) => isMain(f) && dueInfo(f).days < 0).length;
   $('mealOut').innerHTML = `<div class="num">${R.meals}<small>끼${full ? ' 이상' : ''}</small></div>
-    <p>${R.meals ? `${md(dayKey(dayOf(last)))} ${label(last)}까지 집에서 먹을 수 있어요.` : '지금 있는 것만으로는 한 끼가 안 나와요.'}</p>
+    <p>${R.meals ? `${md(dayKey(dayOf(last)))} ${label(last)}까지 집에서 먹을 수 있어요.` : inn.length ? '지금 있는 메인으로는 한 끼가 안 나와요.' : '메인으로 켠 음식이 없어요. 냉장고·찬장 목록에서 메인을 켜 보세요.'}</p>
     <div class="hm-shop"><p>${shopTxt}</p>${short ? '<button type="button" class="btn ghost small" data-gap>살 것에 추가</button>' : ''}</div>
-    ${over ? `<p class="gmeta">유통기한이 지난 ${over}가지는 뺐어요.</p>` : ''}
+    ${over ? `<p class="gmeta">유통기한이 지난 메인 ${over}가지는 뺐어요.</p>` : ''}
     ${R.meals ? `<ul class="hm-days">${list.slice(0, 7).map(dayLi).join('')}</ul>` : ''}
     ${list.length > 7 ? `<details class="hm-more"><summary>나머지 ${list.length - 7}일 보기</summary><ul class="hm-days">${list.slice(7).map(dayLi).join('')}</ul></details>` : ''}
-    ${D > 1 && state.meal.out && R.meals ? '<p class="gmeta">회사 점심은 화·목을 먼저, 그다음 수요일로 잡았어요. 오늘은 집에서 먹는 것으로 세니, 회사에서 먹는 날이면 다음 끼니를 저녁으로 바꾸세요.</p>' : ''}
-    ${skip.length ? `<p class="gmeta">끼니에 안 넣은 것. 누르면 역할을 정할 수 있어요.</p><div class="hm-skip">${skip.map((f) => `<button type="button" class="btn ghost small" data-role="${esc(f.id)}">${esc(f.name)}</button>`).join('')}</div>` : ''}`;
+    ${D > 1 && state.meal.out && R.meals ? '<p class="gmeta">회사 점심은 화·목을 먼저, 그다음 수요일로 잡았어요. 오늘은 집에서 먹는 것으로 세니, 회사에서 먹는 날이면 다음 끼니를 저녁으로 바꾸세요.</p>' : ''}`;
 }
 $('mPeople').addEventListener('change', (e) => { state.meal.people = +e.target.value; save(); renderMeals(); });
 $('mPer').addEventListener('change', (e) => { state.meal.perDay = +e.target.value; nextSlot = null; save(); renderMeals(); });
@@ -525,10 +497,11 @@ $('mealOut').addEventListener('click', (e) => {
     // 다시 누르면 쌓이지 않고 숫자만 바뀜
     const before = state.buy.slice(), note = `${md(state.meal.shop)} 장보기 전까지`;
     state.buy = state.buy.filter((b) => b.gap !== true);
-    [['주식', mealGap.staple], ['메인', mealGap.main]].forEach(([n, q]) => { if (q) state.buy.push({ id: uid(), name: `${n} ${q}인분`, note, gap: true }); });
+    state.buy.push({ id: uid(), name: `메인 ${mealGap}개`, note, gap: true });
     save(); render();
     return snack('살 것에 추가했어요', [{ label: '되돌리기', run: () => { state.buy = before; save(); render(); } }]);
-  } const b = e.target.closest('[data-role]'); if (b) openFood(b.dataset.role); });
+  }
+});
 
 function dotsHTML(x) {
   const show = Math.min(x.stock, 8);
@@ -636,7 +609,7 @@ $('foodForm').addEventListener('submit', (e) => {
   const place = $('fPlace').value, exp = $('fExp').value;
   names.forEach((raw) => {
     const m = NAME_RE.exec(raw);
-    state.food.push({ id: uid(), name: (m ? m[1] : raw).slice(0, 40), cnt: m ? Math.max(1, +m[2]) : 1, unit: (m && m[3]) || '개', per: null, role: '', place, exp, added: today(), qty: '', memo: '' });
+    state.food.push({ id: uid(), name: (m ? m[1] : raw).slice(0, 40), cnt: m ? Math.max(1, +m[2]) : 1, unit: (m && m[3]) || '개', main: null, place, exp, added: today(), qty: '', memo: '' });
   });
   save(); $('fName').value = ''; $('fExp').value = ''; render(); $('fName').focus();
 });
@@ -660,6 +633,11 @@ $('foodList').addEventListener('click', (e) => {
   const li = e.target.closest('[data-id]'); if (!li) return;
   if (e.target.closest('[data-eat]')) return eatFood(li.dataset.id);
   const again = (sel) => { const b = [...$('foodList').children].find((l) => l.dataset.id === li.dataset.id); if (b) b.querySelector(sel).focus({ preventScroll: true }); };
+  if (e.target.closest('[data-main]')) {
+    const x = state.food.find((f) => f.id === li.dataset.id);
+    if (x) { x.main = !isMain(x); save(); render(); again('[data-main]'); }
+    return;
+  }
   if (e.target.closest('[data-use]')) { useFood(li.dataset.id); return again('[data-use]'); }
   if (e.target.closest('[data-more]')) {
     const x = state.food.find((f) => f.id === li.dataset.id);
@@ -673,8 +651,7 @@ function openFood(id) {
   editingFood = x.id;
   $('fdName').value = x.name;
   $('fdPlace').innerHTML = PLACES.map(([k, n]) => `<option value="${k}"${k === x.place ? ' selected' : ''}>${n}</option>`).join('');
-  $('fdCnt').value = x.cnt; $('fdUnit').value = x.unit; $('fdPer').value = perOf(x);
-  $('fdRole').innerHTML = ROLES.map(([k, n]) => `<option value="${k}"${k === roleOf(x) ? ' selected' : ''}>${n}</option>`).join('');
+  $('fdCnt').value = x.cnt; $('fdUnit').value = x.unit; $('fdMain').checked = isMain(x);
   $('fdQty').value = x.qty || ''; $('fdExp').value = x.exp || ''; $('fdAdded').value = x.added || ''; $('fdMemo').value = x.memo || '';
   $('foodDlg').returnValue = '';
   $('foodDlg').showModal();
@@ -684,7 +661,7 @@ $('foodDlg').addEventListener('close', () => {
   const x = state.food.find((f) => f.id === editingFood); if (!x) return;
   x.name = $('fdName').value.trim() || x.name; x.place = $('fdPlace').value; x.qty = $('fdQty').value.trim();
   x.cnt = Math.max(1, Math.min(999, parseInt($('fdCnt').value, 10) || 1)); x.unit = $('fdUnit').value.trim() || '개';
-  x.per = Math.max(1, Math.min(99, parseInt($('fdPer').value, 10) || 1)); x.role = $('fdRole').value;
+  x.main = $('fdMain').checked;
   x.exp = $('fdExp').value; x.added = $('fdAdded').value || x.added; x.memo = $('fdMemo').value.trim();
   save(); render();
 });
@@ -760,7 +737,7 @@ $('buyList').addEventListener('click', (e) => {
     const i = state.buy.findIndex((b) => b.id === li.dataset.buy); if (i < 0) return;
     const [item] = state.buy.splice(i, 1); save(); render();
     const actions = [{ label: '되돌리기', run: () => { state.buy.splice(i, 0, item); save(); render(); } }];
-    if (bought) actions.push({ label: '냉장고에 넣기', run: () => { state.food.push({ id: uid(), name: item.name, cnt: 1, unit: '개', per: null, role: '', place: 'fridge', exp: '', added: today(), qty: '', memo: '' }); save(); render(); } });
+    if (bought) actions.push({ label: '냉장고에 넣기', run: () => { state.food.push({ id: uid(), name: item.name, cnt: 1, unit: '개', main: null, place: 'fridge', exp: '', added: today(), qty: '', memo: '' }); save(); render(); } });
     snack(bought ? `${item.name} 샀음` : `${item.name} 지움`, actions);
   }
 });
