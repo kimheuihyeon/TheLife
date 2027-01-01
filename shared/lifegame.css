@@ -465,3 +465,20 @@ dialog .row.left { justify-content: flex-start; margin-top: 6px; }
 body[data-page="dash"] .qhook { display: none; }
 .subgoal .subq { flex-basis: 100%; font-size: 13px; color: var(--muted); }
 .goal-list .empty a { color: var(--clay); }
+
+/* 오늘: 세부 목표 아래에 자동으로 올라오는 실천과 분야 설정 */
+.goal.act { padding-top: 9px; padding-bottom: 9px; }
+.goal.act .gtitle { font-weight: 400; }
+.lnk { border: 0; background: none; font: inherit; font-size: 13px; color: var(--muted); cursor: pointer; padding: 8px 2px; flex: none; text-decoration: underline; text-underline-offset: 3px; }
+.lnk:hover { color: var(--ink); }
+.goal-list .more { padding: 2px 0 2px 38px; border-bottom: 1px solid var(--line); }
+.qhead:has(.btn) { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.subset { padding: 8px 0 14px 38px; border-bottom: 1px solid var(--line); }
+.subset label, .distlist label { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 5px 0; font-size: 14px; }
+.subset label span, .distlist label span { min-width: 0; overflow-wrap: anywhere; }
+.subset select, .distlist select { flex: none; width: min(210px, 52%); min-width: 0; }
+.subset p { margin: 12px 0 4px; font-size: 13px; color: var(--muted); }
+.lvset { margin: 4px 0 14px; font-size: 13px; color: var(--muted); }
+.lvset select { margin-left: 8px; max-width: 70%; }
+#skSeg[hidden], .v[hidden] { display: none; }
+#skSeg { margin-bottom: 14px; }

@@ -1,0 +1,36 @@
+/* 오늘 탭 — 보기 전환과 연간 화면 */
+.vseg { display: flex; width: max-content; max-width: 100%; margin-bottom: 28px; }
+.yr-nav { margin-bottom: 8px; }
+#yrPrev, #yrNext { width: 40px; height: 40px; padding: 0; font-size: 18px; }
+.yr-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 28px; margin-top: 20px; }
+.yr-m h3 { margin: 0 0 6px; font-size: 13px; font-weight: 500; color: var(--muted); }
+.yr-ds { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.yr-ds button { aspect-ratio: 1; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; border-radius: 50%; }
+.yr-ds i, .yr-leg i { width: 62%; aspect-ratio: 1; border-radius: 50%; background: var(--faint); opacity: .55; display: block; }
+.yr-leg i { width: 10px !important; height: 10px; }
+.yr-ds .yfut i { background: var(--dot-future); opacity: 1; }
+.yr-ds .y1 i, .yr-leg i.y1 { background: color-mix(in srgb, var(--clay) 40%, var(--bg)); opacity: 1; }
+.yr-ds .y2 i, .yr-leg i.y2 { background: color-mix(in srgb, var(--clay) 70%, var(--bg)); opacity: 1; }
+.yr-ds .y3 i, .yr-leg i.y3 { background: var(--clay); opacity: 1; }
+.yr-ds .yrest i, .yr-leg i.yrest { background: none; border: 1.5px solid var(--faint); opacity: 1; }
+.yr-ds .yev i, .yr-leg i.yev { outline: 1.5px solid var(--ink); outline-offset: 1px; opacity: 1; }
+.yr-leg i.yev { background: var(--dot-future); }
+.yr-ds .ynow { background: var(--line); }
+.yr-ds .ysel { background: color-mix(in srgb, var(--clay) 25%, var(--bg)); }
+.yr-leg { margin-top: 18px; }
+.yr-day { margin-top: 16px; }
+.yr-day:not(:empty) { background: var(--surface); border-radius: 14px; padding: 14px 18px; }
+.yr-day p { margin: 6px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.yr-day p span { color: var(--muted); margin-right: 10px; }
+.yr-row { display: grid; grid-template-columns: minmax(70px, 1.6fr) repeat(12, minmax(0, 1fr)) 2.6em; gap: 3px; align-items: center; padding: 4px 0; font-size: 13px; }
+.yr-row > span:first-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yr-row i { font-style: normal; font-size: 11px; text-align: center; line-height: 26px; height: 26px; border-radius: 5px; background: color-mix(in srgb, var(--c) var(--a), var(--surface)); }
+.yr-row b { text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.yr-hd { color: var(--muted); font-size: 11px; }
+.yr-hd span { text-align: center; }
+.yr-hd span:last-child { text-align: right; }
+@media (max-width: 760px) { .yr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; } }
+@media (max-width: 520px) { .yr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .yr-row { gap: 2px; } .yr-row i { font-size: 10px; } }
+.v > h2:not(.first) { margin-top: 56px; margin-bottom: 8px; }
+.v[data-view="today"] > h2.first { margin-top: 0; margin-bottom: 8px; }
+.v[data-view="today"] > #traps:not(:empty) + h2.first { margin-top: 32px; }

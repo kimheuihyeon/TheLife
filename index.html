@@ -13,11 +13,12 @@
 (function () {
   var PAGES = { dash: 'dashboard/dashboard.html', life: 'life/life.html', today: 'today/today.html', mandala: 'mandala/mandala.html',
     travel: 'travel/travel.html', inv: 'inventory/inventory.html', trophy: 'trophy/trophy.html', wardrobe: 'wardrobe/wardrobe.html', home: 'home/home.html', plan: 'plan/plan.html',
-    body: 'body/body.html', wealth: 'wealth/wealth.html',family: 'family/family.html', book: 'book/book.html', week: 'week/week.html' };
+    body: 'body/body.html', wealth: 'wealth/wealth.html',family: 'family/family.html', book: 'book/book.html' };
+  var tab0 = function (t) { t = t === 'week' ? 'today' : t; return PAGES[t] ? t : ''; };   // 주간은 오늘 탭 안에 있음
   var tab = 'life';
-  try { var st = JSON.parse(localStorage.getItem('lifegame.web.v1') || '{}'); if (PAGES[st.tab]) tab = st.tab; } catch (e) {}
+  try { var st = JSON.parse(localStorage.getItem('lifegame.web.v1') || '{}'); if (tab0(st.tab)) tab = tab0(st.tab); } catch (e) {}
   var q = new URLSearchParams(location.search);
-  if (PAGES[q.get('tab')]) tab = q.get('tab');
+  if (tab0(q.get('tab'))) tab = tab0(q.get('tab'));
   if (location.hash.indexOf('#sync=') === 0) tab = 'mandala';
   q.delete('tab');
   var qs = q.toString();

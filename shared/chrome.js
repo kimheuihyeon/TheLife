@@ -5,7 +5,6 @@ const TABS = [
   ['dash', '대시보드', '../dashboard/dashboard.html'],
   ['life', '인생', '../life/life.html'],
   ['today', '오늘', '../today/today.html'],
-  ['week', '주간', '../week/week.html'],
   ['mandala', '만다라트', '../mandala/mandala.html'],
   ['plan', '로드맵', '../plan/plan.html'],
   ['body', '몸', '../body/body.html'],
@@ -64,9 +63,20 @@ const DIALOGS = `<dialog id="cellDlg">
       <select id="dlgSk" aria-label="스킬 분야" style="width:100%"></select>
     </div>
     <div class="row">
-      <button class="btn ghost" id="toQuest" type="button">이 세부 목표의 퀘스트로 추가</button>
       <button class="btn ghost" value="cancel">취소</button>
       <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="distDlg">
+  <form method="dialog">
+    <h3>퀘스트 분배</h3>
+    <p class="sub" style="margin:0 0 8px;font-size:13px">분야와 능력치가 맞는 세부 목표를 먼저 골라 뒀어요. 맞지 않으면 바꾸고 저장하세요.</p>
+    <div class="distlist" id="distList"></div>
+    <div class="row">
+      <button class="btn ghost" value="cancel">취소</button>
+      <button class="btn" value="ok">이대로 분배</button>
     </div>
   </form>
 </dialog>

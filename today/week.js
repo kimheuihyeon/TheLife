@@ -37,7 +37,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catc
 const S = () => window.LifeGame.data;
 function sources() {
   const s = S(), subs = SUBS.map((b) => ({ src: 's:' + b, name: String(s.mandala[4][b].t || '').trim(), stat: s.subStat[b], goal: (s.subWeek || {})[b] ?? 3 })).filter((x) => x.name);
-  return { subs, quests: s.quests.filter((q) => !q.archivedAt).map((q) => { const h = subs.find((x) => x.src === 's:' + q.sub); return { src: 'q:' + q.id, name: q.name, stat: q.stat, hook: h ? h.name : '', plan: h ? h.goal : 0 }; }) };
+  return { subs, quests: s.quests.filter((q) => !q.archivedAt && !q.act).map((q) => { const h = subs.find((x) => x.src === 's:' + q.sub); return { src: 'q:' + q.id, name: q.name, stat: q.stat, hook: h ? h.name : '', plan: h ? h.goal : 0 }; }) };
 }
 const findSrc = (src) => { const a = sources(); return [...a.subs, ...a.quests].find((x) => x.src === src); };
 const info = (r) => { const x = r.src && findSrc(r.src), st = S().stats.find((t) => t.id === (x || r).stat); return { name: (x || r).name, stat: (x || r).stat, statName: st ? st.name : '', color: st ? st.color : '#D97757' }; };
@@ -96,7 +96,7 @@ function renderGrid() {
   const a = parse(days[0]), b = parse(days[6]);
   $('wkTitle').textContent = `${a.getMonth() + 1}월 ${a.getDate()}일 – ${a.getMonth() === b.getMonth() ? '' : `${b.getMonth() + 1}월 `}${b.getDate()}일`;
   $('wkNow').hidden = week === monday(t);
-  $('wkHint').textContent = state.routines.length ? '일정을 누르면 루틴을 고치거나 그날만 쉴 수 있어요. 오늘·만다라트 탭에서 체크한 날은 줄이 그어져요.' : '아래 항목에서 ‘루틴 정하기’를 누르면 시간표가 채워져요.';
+  $('wkHint').textContent = state.routines.length ? '일정을 누르면 루틴을 고치거나 그날만 쉴 수 있어요. 체크한 날은 줄이 그어져요.' : '아래 항목에서 ‘루틴 정하기’를 누르면 시간표가 채워져요.';
 }
 
 /* ── 항목 목록 ── */
@@ -127,6 +127,7 @@ function renderList() {
   $('wkStat').value = [...$('wkStat').options].some((o) => o.value === sel) ? sel : '';
   $('wkPlan').checked = state.plan;
 }
+const changed = () => document.dispatchEvent(new Event('lifegame:week'));
 function render() { renderGrid(); renderList(); $('wkOutNote').textContent = ''; }
 
 /* ── 루틴 편집 ── */
@@ -176,10 +177,10 @@ $('wkForm').addEventListener('submit', (e) => {
   $('wdErr').textContent = err; if (err) return;
   next.rev++;
   const i = state.routines.findIndex((r) => r.id === next.id); if (i < 0) state.routines.push(next); else state.routines[i] = next;
-  save(); $('wkDlg').close(); render();
+  save(); $('wkDlg').close(); render(); changed();
 });
-$('wdDel').addEventListener('click', () => { if (!confirm('이 루틴을 지울까요? 지금까지 체크한 기록은 그대로 남아요.')) return; state.routines = state.routines.filter((r) => r.id !== edit.id); save(); $('wkDlg').close(); render(); });
-$('wdSkip').addEventListener('click', () => { const r = state.routines.find((x) => x.id === edit.id); r.skip.push(editDay); r.rev++; save(); $('wkDlg').close(); render(); });
+$('wdDel').addEventListener('click', () => { if (!confirm('이 루틴을 지울까요? 지금까지 체크한 기록은 그대로 남아요.')) return; state.routines = state.routines.filter((r) => r.id !== edit.id); save(); $('wkDlg').close(); render(); changed(); });
+$('wdSkip').addEventListener('click', () => { const r = state.routines.find((x) => x.id === edit.id); r.skip.push(editDay); r.rev++; save(); $('wkDlg').close(); render(); changed(); });
 $('wkAdd').addEventListener('click', () => openDlg(blank()));
 $('wkAddY').addEventListener('click', () => openDlg({ ...blank(), yearly: true, days: [], start: '', end: '', from: today() }));
 $('wkGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) openDlg(state.routines.find((r) => r.id === b.dataset.r), b.dataset.k); });
@@ -234,6 +235,11 @@ $('wkExport').addEventListener('click', () => {
 
 window.addEventListener('storage', (e) => { if (e.key === KEY) state = load(); if (String(e.key).startsWith('lifegame.') && !$('wkDlg').open) render(); });
 document.addEventListener('lifegame:refreshed', render);
+// 연간 화면이 그날의 매년 하는 일과 로드맵 날짜를 읽어 감
+window.LifeGameWeek = { yearEvents: (y) => [
+  ...state.routines.filter((r) => r.yearly).map((r) => ({ k: onYear(r, y), name: info(r).name, r })).filter((x) => occurs(x.r, x.k)),
+  ...planItems().filter((p) => p.at.startsWith(`${y}-`)).map((p) => ({ k: p.at, name: p.name })),
+].map(({ k, name }) => ({ k, name })) };
 setInterval(() => { if (!$('wkDlg').open) renderGrid(); }, 60000);
 render();
 })();

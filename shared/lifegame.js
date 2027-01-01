@@ -12,7 +12,7 @@ const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
   body: '../body/body.html', wealth: '../wealth/wealth.html',
-  family: '../family/family.html', book: '../book/book.html', week: '../week/week.html' };
+  family: '../family/family.html', book: '../book/book.html' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 날짜 유틸 ----------
@@ -91,7 +91,7 @@ const F = (id, stat, name, subs = [], grp, req) => {
   if (req) o.req = true;
   return o;
 };
-// 토요타 자동차 제122회 정기주주총회 소집통지(2026)의 이사 스킬 매트릭스: 3개 묶음, 10개 스킬
+// 스킬 매트릭스: 3개 묶음, 10개 스킬
 const SKILL_GROUPS = [
   ['oversight', '경영 감독에 필요한 스킬'],
   ['transform', '변혁을 추진하는 스킬'],
@@ -104,7 +104,7 @@ const DEFAULT_TREE = [
   F('law', 'competence', '법', [['const', '헌법'], ['civil', '민법'], ['crim', '형법'], ['admin', '행정법'], ['comm', '상법'],
     ['civpro', '민사소송법'], ['crimpro', '형사소송법'], ['labor', '노동법'], ['ip', '지식재산권'], ['privacy', '개인정보·데이터법'], ['aireg', 'AI 규제·거버넌스']]),
   F('biz', 'competence', '전략·사업', [['roi', 'ROI·사업성'], ['budget', '예산'], ['risk', '리스크'], ['strategy', '전략 수립']]),
-  // 토요타 이사 스킬 매트릭스 — 경영 감독에 필요한 스킬
+  // 스킬 매트릭스 — 경영 감독에 필요한 스킬
   F('mgmt', 'competence', '기업경영', [['judge', '경영 판단'], ['plan', '사업 계획'], ['org', '조직 운영']], 'oversight'),
   F('gov', 'competence', '거버넌스·리스크관리·컴플라이언스', [['corpgov', '기업 거버넌스'], ['riskmgmt', '리스크 관리'], ['compliance', '컴플라이언스']], 'oversight', true),
   F('glob', 'competence', '글로벌', [['lang', '어학'], ['cross', '이문화 이해'], ['abroad', '해외 업무·프로젝트']], 'oversight'),
@@ -190,7 +190,7 @@ if (!state.quests) {
 const qp = new URLSearchParams(location.search).get('birth');
 if (qp && /^\d{4}-\d{2}-\d{2}$/.test(qp)) state.birth = qp;
 
-function migrateToyotaSkills() {
+function migrateMatrixSkills() {
   // 앞 버전에서 이름을 바꿨던 기존 분야는 원래대로 되돌림
   const V5 = { tech: 'IT·디지털', law: '거버넌스·리스크관리·컴플라이언스', biz: '기업경영' };
   const PREV = { tech: '최신기술', law: '법', biz: '전략·사업' };
@@ -204,7 +204,7 @@ function migrateToyotaSkills() {
   if (law) law.subs = law.subs.filter((x) => !['riskmgmt', 'compliance'].includes(x.id));
   const biz = state.skillTree.find((x) => x.id === 'biz');
   if (biz) { const r = biz.subs.find((x) => x.id === 'risk'); if (r && r.name === '사업 리스크') r.name = '리스크'; }
-  // 앞 버전에서 법 아래에 기록한 리스크 관리·컴플라이언스는 토요타 거버넌스 스킬로 옮김
+  // 앞 버전에서 법 아래에 기록한 리스크 관리·컴플라이언스는 거버넌스 스킬로 옮김
   const REMAP = { 'law/riskmgmt': 'gov/riskmgmt', 'law/compliance': 'gov/compliance' };
   const fix = (p) => REMAP[p] || p;
   state.quests.forEach((q) => { if (q.sk) q.sk = fix(q.sk); });
@@ -212,20 +212,20 @@ function migrateToyotaSkills() {
   state.mandala.forEach((blk) => blk.forEach((cell) => { if (cell.sk) cell.sk = fix(cell.sk); }));
   for (const k of Object.keys(state.subSkill || {})) state.subSkill[k] = fix(state.subSkill[k]);
   state.skillFocus = (state.skillFocus || []).map((id) => ({ biz: 'mgmt', law: 'gov', tech: 'it' }[id] || id));
-  // 토요타 10개 스킬 추가
-  const toyota = DEFAULT_TREE.filter((d) => d.grp);
+  // 매트릭스 10개 스킬 추가
+  const matrixSkills = DEFAULT_TREE.filter((d) => d.grp);
   const hasComp = STATS.some((x) => x.id === 'competence');
-  for (const d of toyota) {
+  for (const d of matrixSkills) {
     const ex = state.skillTree.find((c) => c.id === d.id);
     if (!ex) { if (hasComp) state.skillTree.push(clone(d)); continue; }
     ex.grp = d.grp;
     if (d.req) ex.req = true;
     for (const sub of d.subs) if (!ex.subs.some((x) => x.id === sub.id)) ex.subs.push({ ...sub });
   }
-  // 기존 분야 뒤에 토요타 스킬이 매트릭스 순서로 오게
+  // 기존 분야 뒤에 매트릭스 스킬이 정해진 순서로 오게
   const pos = new Map(state.skillTree.map((c, i) => [c, i]));
   const prevOrder = ['tech', 'law', 'biz'];
-  const ord = (c) => { const i = toyota.findIndex((d) => d.id === c.id); const p = prevOrder.indexOf(c.id); return i >= 0 ? 10000 + i : p >= 0 ? -10 + p : pos.get(c); };
+  const ord = (c) => { const i = matrixSkills.findIndex((d) => d.id === c.id); const p = prevOrder.indexOf(c.id); return i >= 0 ? 10000 + i : p >= 0 ? -10 + p : pos.get(c); };
   state.skillTree.sort((a, b) => ord(a) - ord(b));
   state.fieldsV6 = true;
 }
@@ -258,6 +258,21 @@ function migrateToSeven() {
     const m = k.match(/^(health|skill|rel|finance|play|luck)-(lv\d+|cond)$/);
     if (m) { const nk = `${STAT_MAP[m[1]]}-${m[2]}`; if (!state.trophies[nk]) state.trophies[nk] = state.trophies[k]; delete state.trophies[k]; }
   }
+}
+// 만다라트 실천 칸은 오늘 화면에 자동으로 올라옴. 처음 체크할 때 기록용 퀘스트(act: true)를 하나 만들어 cell.q로 이어 두고,
+// 이름·능력치·분야는 언제나 만다라트 칸을 따라감. 칸을 비우면 목록에서만 빠지고 쌓은 경험치는 남음
+function syncActs() {
+  const byId = new Map(state.quests.filter((q) => q.act).map((q) => [q.id, q])), linked = new Set();
+  for (const b of BLOCKS) for (const c of BLOCKS) {
+    const cell = state.mandala[b][c], q = cell.q && byId.get(cell.q);
+    if (!q || !cell.t.trim() || linked.has(q.id)) { delete cell.q; continue; }
+    linked.add(q.id);
+    q.name = cell.t.trim(); q.sub = b; q.stat = state.subStat[b];
+    const sk = cell.sk || state.subSkill[b];
+    if (fieldValid(sk, q.stat)) q.sk = sk; else delete q.sk;
+    if (cell.d) q.archivedAt = cell.d; else delete q.archivedAt;
+  }
+  byId.forEach((q, id) => { if (!linked.has(id) && !q.archivedAt) q.archivedAt = todayStr(); });
 }
 function normalize() {
   if (!Array.isArray(state.goals)) state.goals = [];
@@ -294,7 +309,7 @@ function normalize() {
     if (!state.skillTree.some((c) => c.id === 'biz') && STATS.some((x) => x.id === biz.stat)) state.skillTree.push(clone(biz));
     state.fieldsV4 = true;
   }
-  if (!state.fieldsV6) migrateToyotaSkills();
+  if (!state.fieldsV6) migrateMatrixSkills();
   if (!Array.isArray(state.skillFocus)) state.skillFocus = [];
   state.skillFocus = state.skillFocus.filter((id) => state.skillTree.some((c) => c.id === id)).slice(0, FOCUS_MAX);
   if (!state.targets || typeof state.targets !== 'object') state.targets = {};
@@ -331,9 +346,11 @@ function normalize() {
   state.quests.forEach((q) => { if (q.sk && !fieldValid(q.sk, q.stat)) delete q.sk; });
   for (const k of Object.keys(state.subSkill)) if (!fieldValid(state.subSkill[k], state.subStat[k])) delete state.subSkill[k];
   state.mandala.forEach((blk, b) => blk.forEach((cell) => { if (cell.sk && !fieldValid(cell.sk, state.subStat[b])) delete cell.sk; }));
+  syncActs();
   if (!['day', 'week', 'month', 'year'].includes(state.unit)) state.unit = 'week';
   if (!state.travel || typeof state.travel !== 'object') state.travel = {};
   for (const k of ['countries', 'regions', 'totals']) if (!state.travel[k] || typeof state.travel[k] !== 'object') state.travel[k] = {};
+  if (state.tab === 'week') state.tab = 'today';   // 주간은 오늘 탭 안으로 들어감
   if (!PAGE_URL[state.tab]) state.tab = 'life';
 }
 const hookedBefore = !!state.hookV1;
@@ -357,7 +374,7 @@ function computeCtx() {
   for (const [k, ids] of Object.entries(state.log)) {
     for (const id of ids) {
       const q = state.quests.find((q) => q.id === id);
-      if (q) events.push({ k, stat: q.stat, xp: q.xp, sk: q.sk || '', item: q.item || null });
+      if (q) events.push({ k, stat: q.stat, xp: q.xp, sk: q.sk || '', item: q.item || null, b: hookOf(q) });
     }
   }
   const m = state.mandala;
@@ -369,12 +386,19 @@ function computeCtx() {
     for (const c of BLOCKS) {
       const cell = m[b][c];
       if (cell.t.trim() && cell.d) {
-        events.push({ k: cell.d, stat: state.subStat[b], xp: MANDALA_XP, sk: cell.sk || state.subSkill[b] || '' });
+        events.push({ k: cell.d, stat: state.subStat[b], xp: MANDALA_XP, sk: cell.sk || state.subSkill[b] || '', b });
         blockDone[b]++; actDone++;
       }
     }
   }
-  for (const [k, ids] of Object.entries(state.subLog)) for (const b of ids) events.push({ k, stat: state.subStat[b], xp: SUB_XP, sk: state.subSkill[b] || '' });
+  for (const [k, ids] of Object.entries(state.subLog)) for (const b of ids) events.push({ k, stat: state.subStat[b], xp: SUB_XP, sk: state.subSkill[b] || '', b });
+  // 세부 목표마다 쌓은 경험치를 분야별로 나눔
+  const subXp = {};
+  for (const b of BLOCKS) subXp[b] = { xp: 0, by: {} };
+  for (const e of events) if (e.b != null) {
+    const s = subXp[e.b], sk = fieldValid(e.sk, e.stat) ? e.sk : '';
+    s.xp += e.xp; s.by[sk] = (s.by[sk] || 0) + e.xp;
+  }
   const st = {};
   for (const s of STATS) {
     let xp = 0, last30 = 0, last90 = 0, last7 = 0, last14 = 0;
@@ -417,7 +441,7 @@ function computeCtx() {
     if (act.length && act.every((q) => ids.includes(q.id))) perfect++;
   }
   return {
-    t, st, countByDay, streakOf, perfect, checks,
+    t, st, subXp, countByDay, streakOf, perfect, checks,
     streak: streakOf((k) => !!countByDay[k]),
     activeStreak14: Array.from({ length: 14 }, (_, i) => keyOf(addDays(sod(new Date()), -i))).every((k) => countByDay[k]),
     rest14: Array.from({ length: 14 }, (_, i) => keyOf(addDays(sod(new Date()), -i))).some((k) => state.rest[k]),
@@ -869,7 +893,7 @@ function renderGameLine(ctx) {
   const got = TROPHIES.filter((x) => state.trophies[x.id]).length;
   const { cur } = assessInfo();
   const ps = boardScore(cur, POWER), fs = boardScore(cur, FREEDOM);
-  $('#gameLine').textContent = `오늘 해낸 세부 목표 ${(state.subLog[t] || []).length}개, 퀘스트 ${done}개,${(() => { const s = subsToday(); return s.length ? ` 이번 주 세부 목표 ${s.filter((x) => x.met).length}/${s.length}개 채움,` : ''; })()} 트로피 ${got}/${TROPHIES.length}개.`
+  $('#gameLine').textContent = `오늘 해낸 세부 목표 ${(state.subLog[t] || []).length}개, 실천·퀘스트 ${done}개,${(() => { const s = subsToday(); return s.length ? ` 이번 주 세부 목표 ${s.filter((x) => x.met).length}/${s.length}개 채움,` : ''; })()} 트로피 ${got}/${TROPHIES.length}개.`
     + (ps != null || fs != null ? ` Power ${ps != null ? ps.toFixed(1) : '—'} · Freedom ${fs != null ? fs.toFixed(1) : '—'}` : '');
 }
 
@@ -1004,7 +1028,7 @@ function renderSkillTree(ctx) {
     return `<div class="mxwrap"><table class="mx">
       <thead><tr><th>스킬 매트릭스</th><th class="num">레벨</th><th class="num">보유</th><th class="num">우선 ${focus.length}/${FOCUS_MAX}</th></tr></thead>
       <tbody>${rows}</tbody></table>
-      <p class="sub" style="margin:8px 0 0;font-size:12px">토요타 이사 스킬 매트릭스처럼, 모두가 갖출 '필수' 2개에 더해 나만의 우선 스킬을 최대 ${FOCUS_MAX}개 고르세요. ●는 Lv 5 이상으로 실적이 쌓인 스킬이에요.</p></div>`;
+      <p class="sub" style="margin:8px 0 0;font-size:12px">모두가 갖출 '필수' 2개에 더해 나만의 우선 스킬을 최대 ${FOCUS_MAX}개 고르세요. ●는 Lv 5 이상으로 실적이 쌓인 스킬이에요.</p></div>`;
   };
   box.innerHTML = statsWith.map((s) => {
     const cats = ctx.sk.cats.filter((c) => c.stat === s.id);
@@ -1014,7 +1038,7 @@ function renderSkillTree(ctx) {
     const mine = cats.filter((c) => !c.grp);
     const body = grouped
       ? (mine.length ? `<div class="skgrp"><div class="skgrp-h">내 분야</div>${catsHtml(mine)}</div>` : '')
-        + `<div class="skgrp"><div class="skgrp-h">토요타 이사 스킬 매트릭스</div>${matrix(cats)}</div>`
+        + `<div class="skgrp"><div class="skgrp-h">스킬 매트릭스</div>${matrix(cats)}</div>`
         + SKILL_GROUPS.map(([g, label]) => {
           const list = cats.filter((c) => c.grp === g);
           return list.length ? `<div class="skgrp"><div class="skgrp-h">${label}</div>${catsHtml(list)}</div>` : '';
@@ -1040,6 +1064,38 @@ $('#skillTree').addEventListener('toggle', (e) => {
   const d = e.target.closest && e.target.closest('details[data-fs]');
   if (d) { if (d.open) fieldOpen.add(d.dataset.fs); else fieldOpen.delete(d.dataset.fs); }
 }, true);
+// 분야별 레벨을 세부 목표로 묶어 보기. 레벨은 능력치별 보기와 같은 분야 레벨이고, 이 세부 목표에서 얻은 만큼을 따로 적음
+let skView = 'sub';
+const subOpen = new Set(), actOpen = new Set(), lvOpen = new Set();
+const fieldSelect = (b, label) => (fieldsOf(state.subStat[b]).length ? `<select data-subsk="${b}" aria-label="${esc(label)} 분야">${skillOptions(state.subStat[b], state.subSkill[b] || '', '분야 없음')}</select>` : '');
+function renderSubLevels(ctx) {
+  const named = BLOCKS.filter((b) => state.mandala[4][b].t.trim());
+  if (!named.length) skView = 'stat';
+  $('#skSeg').hidden = !named.length;
+  document.querySelectorAll('[data-skview]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.skview === skView)));
+  $('#skillTree').hidden = skView !== 'stat'; $('#skillBySub').hidden = skView !== 'sub';
+  $('#skillBySub').innerHTML = named.map((b) => {
+    const name = state.mandala[4][b].t.trim(), s = ctx.subXp[b], own = levelInfo(s.xp);
+    const sks = [...new Set([state.subSkill[b], ...BLOCKS.map((c) => state.mandala[b][c]).filter((x) => x.t.trim()).map((x) => x.sk),
+      ...state.quests.filter((q) => !q.archivedAt && hookOf(q) === b).map((q) => q.sk), ...Object.keys(s.by)].filter(Boolean))];
+    const info = (p) => { const [ci, si] = p.split('/'), c = ctx.sk.cats.find((x) => x.id === ci); return (si ? c && c.subs.find((x) => x.id === si) : c) || { ...levelInfo(0), xp: 0 }; };
+    return `<details class="fstat" data-lv="${b}" style="--c:${statColor(state.subStat[b])}"${lvOpen.has(b) ? ' open' : ''}>
+      <summary><span class="fname"><i></i>${esc(name)}</span><span class="fmeta">Lv ${own.level} · ${fmt(s.xp)} XP</span></summary>
+      <div class="lvset"><label>기본 분야 ${fieldSelect(b, name) || '<span>이 능력치에는 분야가 없어요</span>'}</label></div>
+      ${sks.length ? `<div class="skgrid">${sks.map((p) => { const x = info(p), mine = s.by[p] || 0; return `<div class="sk${x.xp ? '' : ' idle'}">
+        <div class="skrow"><span>${esc(skLabel(p))}</span><span class="lv">Lv ${x.level}</span></div>
+        <div class="bar"><i style="width:${Math.round(x.pct * 100)}%"></i></div>
+        <div class="s">${mine ? `이 세부 목표에서 ${fmt(mine)} XP` : '이 세부 목표에서는 아직 기록 없음'}</div></div>`; }).join('')}</div>` : ''}
+      ${s.by[''] ? `<p class="sub" style="margin:12px 0 0">분야를 정하지 않은 경험치 ${fmt(s.by[''])} XP</p>` : ''}
+    </details>`;
+  }).join('');
+}
+document.querySelectorAll('[data-skview]').forEach((x) => x.addEventListener('click', () => { skView = x.dataset.skview; renderSubLevels(lastCtx); }));
+$('#skillBySub').addEventListener('toggle', (e) => {
+  const d = e.target.closest && e.target.closest('details[data-lv]');
+  if (d) { if (d.open) lvOpen.add(Number(d.dataset.lv)); else lvOpen.delete(Number(d.dataset.lv)); }
+}, true);
+$('#skillBySub').addEventListener('change', onSubChange);
 function syncQuestSk() {
   const stat = $('#qStat').value;
   const sel = $('#qSk'), v = sel.value;
@@ -1134,24 +1190,58 @@ function questRow(q, t, days) {
       <button class="del" data-del="${q.id}" aria-label="${esc(q.name)} 삭제">×</button>
     </li>`;
 }
-function subRow(s, qs) {
-  const acts = BLOCKS.map((c) => state.mandala[s.b][c]).filter((x) => x.t.trim() && !x.d).slice(0, 3).map((x) => x.t.trim());
+// 만다라트 실천 한 칸. 체크 = 오늘 했음, 끝냄 = 이 실천을 완전히 마침
+const ACT_SHOW = 3;
+const actQuest = (cell) => (cell.q ? state.quests.find((q) => q.id === cell.q) : null);
+function actsOf(b, qs) {
+  const t = todayStr(), same = new Set(qs.filter((q) => hookOf(q) === b).map((q) => q.name.trim()));
+  return BLOCKS.map((c) => ({ b, c, cell: state.mandala[b][c] }))
+    .filter(({ cell }) => cell.t.trim() && (!cell.d || cell.d === t) && !same.has(cell.t.trim()))
+    .map((a) => ({ ...a, on: !!a.cell.q && (state.log[t] || []).includes(a.cell.q), fin: a.cell.d === t }));
+}
+function actRow(a, days) {
+  const name = a.cell.t.trim(), id = `${a.b}-${a.c}`, did = (k) => !!a.cell.q && (state.log[k] || []).includes(a.cell.q), n = days.filter(did).length;
+  const meta = [a.fin && `끝냄 +${MANDALA_XP} XP`, a.cell.sk && esc(skLabel(a.cell.sk)), n && `이번 주 ${n}번`].filter(Boolean).join(' · ');
+  return `<li class="goal quest hooked act ${a.on || a.fin ? 'done' : ''}" style="--c:${statColor(state.subStat[a.b])}">
+      <button class="qchk" data-act="${id}" aria-pressed="${a.on}" aria-label="${esc(name)} 오늘 했음">${CHECK_SVG}</button>
+      <div class="gbody"><div class="gtitle">${esc(name)}</div>${meta ? `<div class="gmeta">${meta}</div>` : ''}</div>
+      <div class="week" aria-hidden="true">${days.map((k) => `<i class="${did(k) ? 'on' : ''}"></i>`).join('')}</div>
+      <button type="button" class="lnk" data-fin="${id}" aria-label="${esc(name)} ${a.fin ? '끝냄 취소' : '끝냄'}">${a.fin ? '취소' : '끝냄'}</button>
+    </li>`;
+}
+function subSettings(s, acts, qs) {
+  const b = s.b, stat = state.subStat[b], base = state.subSkill[b] ? skLabel(state.subSkill[b]) : '분야 없음';
+  const row = (name, sel) => `<label><span>${esc(name)}</span>${sel}</label>`;
+  return `<li class="subset" style="--c:${statColor(stat)}">
+      ${row('능력치', `<select data-sub="${b}">${STATS.map((x) => `<option value="${x.id}"${x.id === stat ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`)}
+      ${fieldsOf(stat).length ? row('기본 분야', fieldSelect(b, s.name)) : ''}
+      ${row('일주일 횟수', weekSelect(b, s.goal, s.name))}
+      ${fieldsOf(stat).length && acts.length ? '<p>실천마다 다른 분야로 쌓기</p>' + acts.map((a) => row(a.cell.t.trim(), `<select data-actsk="${b}-${a.c}">${skillOptions(stat, a.cell.sk || '', `기본 분야 (${base})`)}</select>`)).join('') : ''}
+      ${qs.filter((q) => fieldsOf(q.stat).length).map((q, i) => (i ? '' : '<p>걸어 둔 퀘스트의 분야</p>') + row(q.name, `<select data-qsk="${q.id}">${skillOptions(q.stat, q.sk || '', '분야 없음')}</select>`)).join('')}
+      <p>분야를 바꾸면 지금까지 쌓은 경험치도 새 분야로 함께 옮겨가요.</p>
+    </li>`;
+}
+function subRow(s, qs, ctx) {
+  const acts = actsOf(s.b, qs), mine = qs.filter((q) => hookOf(q) === s.b), all = actOpen.has(s.b), sk = state.subSkill[s.b];
+  const shown = acts.filter((a, i) => all || i < ACT_SHOW || a.on || a.fin), more = acts.length - shown.length;
   const note = s.met ? '이번 주 목표를 채웠어요' : s.must && !s.on ? '<b>오늘 해야 해요</b>' : '';
+  const set = PAGE !== 'dash', open = set && subOpen.has(s.b);
   return `<li class="goal ${s.on ? 'done' : ''}" style="--c:${statColor(state.subStat[s.b])}">
       <button class="qchk" data-subday="${s.b}" aria-pressed="${s.on}" aria-label="${esc(s.name)} 오늘 해냄">${CHECK_SVG}</button>
       <div class="gbody"><div class="gtitle">${esc(s.name)}</div>
-        <div class="gmeta">이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div>
-        ${acts.length ? `<div class="gmeta">${esc(acts.join(', '))}</div>` : ''}</div>
+        <div class="gmeta">이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${sk ? `${esc(skLabel(sk))} Lv ${ctx.sk.lv[sk] || 1}` : esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div></div>
       <div class="week" aria-hidden="true">${s.days.map((k) => `<i class="${subDid(s.b, k) ? 'on' : ''}"></i>`).join('')}</div>
-    </li>` + qs.filter((q) => hookOf(q) === s.b).map((q) => questRow(q, s.t, s.days)).join('');
+      ${set ? `<button type="button" class="lnk" data-subset="${s.b}" aria-expanded="${open}" aria-label="${esc(s.name)} 분야와 횟수 설정">${open ? '닫기' : '분야'}</button>` : ''}
+    </li>` + (open ? subSettings(s, acts, mine) : '') + shown.map((a) => actRow(a, s.days)).join('') + mine.map((q) => questRow(q, s.t, s.days)).join('')
+    + (more > 0 || (all && acts.length > ACT_SHOW) ? `<li class="more"><button type="button" class="lnk" data-more="${s.b}">${all ? '실천 접기' : `실천 ${more}개 더 보기`}</button></li>` : '');
 }
 function renderQuests(ctx) {
   const d = new Date(), t = ctx.t;
-  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 세부 목표마다 정한 횟수만큼 하면 돼요. 걸어 둔 퀘스트를 체크하면 그 세부 목표도 오늘 한 것으로 쳐요.`;
-  const qs = state.quests.filter((q) => !q.archivedAt), subs = subsToday(), { days } = subInfo(BLOCKS[0]);
+  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 세부 목표마다 정한 횟수만큼 하면 돼요. 만다라트의 실천이 자동으로 올라오고, 실천이나 퀘스트를 체크하면 그 세부 목표도 오늘 한 것으로 쳐요.`;
+  const qs = state.quests.filter((q) => !q.archivedAt && !q.act), subs = subsToday(), { days } = subInfo(BLOCKS[0]);
   const loose = qs.filter((q) => hookOf(q) == null), off = qs.filter((q) => { const h = hookOf(q); return h != null && !subs.some((s) => s.b === h); });
-  $('#quests').innerHTML = maintRow() + subs.map((s) => subRow(s, qs)).join('')
-    + (loose.length ? `<li class="qhead">${subs.length ? '아직 세부 목표에 걸지 않은 퀘스트' : '퀘스트'}</li>` + loose.map((q) => questRow(q, t, days)).join('') : '')
+  $('#quests').innerHTML = maintRow() + subs.map((s) => subRow(s, qs, ctx)).join('')
+    + (loose.length ? `<li class="qhead">${subs.length ? '아직 세부 목표에 걸지 않은 퀘스트' : '퀘스트'}${BLOCKS.some((b) => state.mandala[4][b].t.trim()) ? '<button type="button" class="btn small" data-dist>한꺼번에 분배</button>' : ''}</li>` + loose.map((q) => questRow(q, t, days)).join('') : '')
     + (off.length ? '<li class="qhead">횟수를 정하지 않은 세부 목표의 퀘스트</li>' + off.map((q) => questRow(q, t, days)).join('') : '')
     + (subs.length || qs.length ? '' : `<li class="empty"><a href="${PAGE_URL.mandala}">만다라트</a>에 세부 목표를 적으면 여기에 올라와요.</li>`);
   const note = $('#note');
@@ -1161,11 +1251,51 @@ function renderQuests(ctx) {
 function hookSub(b, k, on) {
   if (b == null) return;
   const rest = (state.subLog[k] || []).filter((x) => x !== b);
-  const still = on || (state.log[k] || []).some((id) => { const q = state.quests.find((x) => x.id === id); return q && !q.archivedAt && hookOf(q) === b; });
+  const still = on || (state.log[k] || []).some((id) => { const q = state.quests.find((x) => x.id === id); return q && (q.act || !q.archivedAt) && hookOf(q) === b; });
   if (still) rest.push(b);
   if (rest.length) state.subLog[k] = rest; else delete state.subLog[k];
 }
+function toggleQuest(id, t = todayStr()) {
+  const arr = state.log[t] || [], i = arr.indexOf(id), q = state.quests.find((x) => x.id === id);
+  if (i >= 0) arr.splice(i, 1); else arr.push(id);
+  if (arr.length) state.log[t] = arr; else delete state.log[t];
+  hookSub(q && hookOf(q), t, i < 0);
+}
+function toggleAct(b, c) {
+  const cell = state.mandala[b][c];
+  if (!actQuest(cell)) { cell.q = newId(); state.quests.push({ id: cell.q, name: cell.t.trim(), stat: state.subStat[b], sub: b, xp: 10, created: todayStr(), act: true }); syncActs(); }
+  toggleQuest(cell.q);
+}
+// 기존 퀘스트 분배: 분야가 같은 세부 목표 → 묶음이 같은 곳 → 능력치가 같은 곳 순서로 골라 두고, 바꿔서 저장할 수 있게 함
+function suggestSub(q) {
+  const named = BLOCKS.filter((b) => state.mandala[4][b].t.trim()), cat = (p) => String(p || '').split('/')[0];
+  const sks = (b) => [state.subSkill[b], ...BLOCKS.map((c) => state.mandala[b][c].sk)].filter(Boolean);
+  const same = (f) => (q.sk ? named.find((b) => sks(b).some(f)) : undefined);
+  return same((p) => p === q.sk) ?? same((p) => cat(p) === cat(q.sk)) ?? named.find((b) => state.subStat[b] === q.stat) ?? null;
+}
+const looseQuests = () => state.quests.filter((q) => !q.archivedAt && !q.act && hookOf(q) == null);
+function openDist() {
+  $('#distList').innerHTML = looseQuests().map((q) => `<label><span>${esc(q.name)}</span><select data-dq="${q.id}">${hookOptions(suggestSub(q), '나중에 정하기')}</select></label>`).join('');
+  $('#distDlg').returnValue = ''; $('#distDlg').showModal();
+}
+$('#distDlg').addEventListener('close', () => {
+  if ($('#distDlg').returnValue !== 'ok') return;
+  const t = todayStr(); let n = 0;
+  document.querySelectorAll('#distList [data-dq]').forEach((s) => {
+    const q = state.quests.find((x) => x.id === s.dataset.dq);
+    if (!q || s.value === '') return;
+    q.sub = Number(s.value); n++;
+    if (!q.sk && fieldValid(state.subSkill[q.sub], q.stat)) q.sk = state.subSkill[q.sub];
+    if ((state.log[t] || []).includes(q.id)) hookSub(q.sub, t, true);
+  });
+  save(); refresh();
+  if (n) toast(`<span>퀘스트 ${n}개를 세부 목표에 분배했어요</span>`);
+});
 $('#quests').addEventListener('change', (e) => {
+  const a = e.target.closest('[data-actsk]'), qk = e.target.closest('[data-qsk]');
+  if (a) { const [b, c] = a.dataset.actsk.split('-'), cell = state.mandala[b][c]; if (a.value) cell.sk = a.value; else delete cell.sk; save(); refresh(); return; }
+  if (qk) { const q = state.quests.find((x) => x.id === qk.dataset.qsk); if (qk.value) q.sk = qk.value; else delete q.sk; save(); refresh(); return; }
+  if (e.target.closest('[data-sub],[data-subsk],[data-subweek]')) { onSubChange(e); return; }
   const h = e.target.closest('[data-hook]'), q = h && state.quests.find((x) => x.id === h.dataset.hook);
   if (!q) return;
   const t = todayStr(), on = (state.log[t] || []).includes(q.id), old = hookOf(q);
@@ -1178,15 +1308,23 @@ $('#quests').addEventListener('click', (e) => {
   if (mb) return toggleMaint(mb.dataset.maint);
   const sb = e.target.closest('[data-subday]');
   if (sb) return toggleSub(Number(sb.dataset.subday));
+  if (e.target.closest('[data-dist]')) return openDist();
+  const flip = (set, b) => { if (set.has(b)) set.delete(b); else set.add(b); renderQuests(lastCtx); };
+  const ss = e.target.closest('[data-subset]'), mo = e.target.closest('[data-more]');
+  if (ss) return flip(subOpen, Number(ss.dataset.subset));
+  if (mo) return flip(actOpen, Number(mo.dataset.more));
+  const ac = e.target.closest('[data-act]'), fi = e.target.closest('[data-fin]');
+  if (ac) { toggleAct(...ac.dataset.act.split('-').map(Number)); save(); refresh(); return; }
+  if (fi) {
+    const [b, c] = fi.dataset.fin.split('-'), cell = state.mandala[b][c];
+    cell.d = cell.d ? null : todayStr();
+    save(); refresh(); return;
+  }
   const chk = e.target.closest('[data-q]');
   const del = e.target.closest('[data-del]');
   const t = todayStr();
   if (chk) {
-    const arr = state.log[t] || [];
-    const i = arr.indexOf(chk.dataset.q), q = state.quests.find((x) => x.id === chk.dataset.q);
-    if (i >= 0) arr.splice(i, 1); else arr.push(chk.dataset.q);
-    if (arr.length) state.log[t] = arr; else delete state.log[t];
-    hookSub(q && hookOf(q), t, i < 0);
+    toggleQuest(chk.dataset.q);
     save(); refresh();
   } else if (del) {
     const q = state.quests.find((q) => q.id === del.dataset.del);
@@ -1224,9 +1362,10 @@ $('#note').addEventListener('change', () => refresh());
 
 // ---------- 만다라트 ----------
 let mmode = 'edit';
+const weekSelect = (b, goal, label) => `<select data-subweek="${b}" aria-label="${esc(label)} 일주일 횟수">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}"${n === goal ? ' selected' : ''}>${n ? (n === 7 ? '매일' : `주 ${n}번`) : '횟수 없음'}</option>`).join('')}</select>`;
 function subWeekHTML(b, label) {
   const s = subInfo(b), wd = ['월', '화', '수', '목', '금', '토', '일'];
-  return `<select data-subweek="${b}" aria-label="${esc(label)} 일주일 횟수">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}"${n === s.goal ? ' selected' : ''}>${n ? (n === 7 ? '매일' : `주 ${n}번`) : '횟수 없음'}</option>`).join('')}</select>
+  return `${weekSelect(b, s.goal, label)}
     <div class="subweek">${s.days.map((k, i) => `<button type="button" data-subof="${b}" data-day="${k}" aria-pressed="${subDid(b, k)}"${k > s.t ? ' disabled' : ''}${k === s.t ? ' class="now-d"' : ''} aria-label="${esc(label)} ${wd[i]}요일">${wd[i]}</button>`).join('')}
       <span>${s.goal ? `이번 주 ${s.n}/${s.goal}번${s.met ? ' 채움' : ''}` : `이번 주 ${s.n}번`}</span></div>`;
 }
@@ -1254,7 +1393,7 @@ function renderMandala(ctx) {
   $('#mandala').classList.toggle('checkmode', mmode === 'check');
   $('#mprog').textContent = `실천 ${ctx.actDone}/64`;
   $('#mhint').textContent = mmode === 'edit'
-    ? '칸을 눌러 내용을 적어요. 가운데는 핵심 목표, 그 둘레 8칸은 세부 목표, 바깥 블록의 칸은 실천이에요.'
+    ? '칸을 눌러 내용을 적어요. 가운데는 핵심 목표, 그 둘레 8칸은 세부 목표, 바깥 블록의 칸은 실천이에요. 적은 실천은 오늘 탭에 자동으로 올라와요.'
     : `세부 목표를 누르면 오늘 해낸 것으로 체크돼요(+${SUB_XP} XP). 바깥 실천 칸은 다 끝냈을 때 한 번 눌러요(+${MANDALA_XP} XP).`;
   const opts = (sel) => STATS.map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   $('#subgoals').innerHTML = BLOCKS.map((b, i) => {
@@ -1263,10 +1402,10 @@ function renderMandala(ctx) {
     return `<li class="subgoal" style="--c:${statColor(state.subStat[b])}">
       <span class="name ${name ? '' : 'blank'}">${esc(label)}</span>
       <select data-sub="${b}" aria-label="${esc(label)} 능력치">${opts(state.subStat[b])}</select>
-      ${fieldsOf(state.subStat[b]).length ? `<select data-subsk="${b}" aria-label="${esc(label)} 분야">${skillOptions(state.subStat[b], state.subSkill[b] || '', '분야 없음')}</select>` : ''}
+      ${fieldSelect(b, label)}
       ${name ? subWeekHTML(b, label) : ''}
       <span class="prog">실천 ${n}/8</span>
-      ${(() => { const qs = state.quests.filter((q) => !q.archivedAt && hookOf(q) === b); return qs.length ? `<span class="subq">퀘스트: ${esc(qs.map((q) => q.name).join(', '))}</span>` : ''; })()}
+      ${(() => { const qs = state.quests.filter((q) => !q.archivedAt && !q.act && hookOf(q) === b); return qs.length ? `<span class="subq">퀘스트: ${esc(qs.map((q) => q.name).join(', '))}</span>` : ''; })()}
       <div class="bar"><i style="width:${n / 8 * 100}%"></i></div>
     </li>`;
   }).join('');
@@ -1299,7 +1438,6 @@ $('#mandala').addEventListener('click', (e) => {
   editing = { b, c, isAction };
   $('#dlgTitle').textContent = b === 4 && c === 4 ? '핵심 목표' : b === 4 ? '세부 목표' : `실천 (${state.mandala[4][b].t.trim() || '세부 목표'})`;
   $('#dlgText').value = state.mandala[b][c].t;
-  $('#toQuest').hidden = !isAction;
   const skBlock = isAction && fieldsOf(state.subStat[b]).length;
   $('#dlgSkWrap').hidden = !skBlock;
   if (skBlock) {
@@ -1320,25 +1458,11 @@ $('#cellDlg').addEventListener('close', () => {
   }
   editing = null;
 });
-$('#toQuest').addEventListener('click', () => {
-  if (!editing) return;
-  const name = $('#dlgText').value.trim();
-  if (!name) { $('#dlgText').focus(); return; }
-  state.mandala[editing.b][editing.c].t = name;
-  const nq = { id: newId(), name, stat: state.subStat[editing.b], xp: 10, created: todayStr(), sub: editing.b };
-  const skp = (!$('#dlgSkWrap').hidden && $('#dlgSk').value) || state.subSkill[editing.b];
-  if (fieldValid(skp, nq.stat)) nq.sk = skp;
-  state.quests.push(nq);
-  save();
-  $('#cellDlg').close('cancel');
-  refresh();
-  toast(`<span>"${esc(name)}"을(를) 이 세부 목표의 퀘스트로 추가했어요</span>`);
-});
 $('#subgoals').addEventListener('click', (e) => {
   const d = e.target.closest('[data-subof]');
   if (d) toggleSub(Number(d.dataset.subof), d.dataset.day);
 });
-$('#subgoals').addEventListener('change', (e) => {
+function onSubChange(e) {
   const w = e.target.closest('[data-subweek]');
   if (w) { state.subWeek[w.dataset.subweek] = Number(w.value); save(); refresh(); return; }
   const k = e.target.closest('[data-subsk]');
@@ -1353,7 +1477,8 @@ $('#subgoals').addEventListener('change', (e) => {
   if (state.subSkill[sb] && !fieldValid(state.subSkill[sb], s.value)) delete state.subSkill[sb];
   state.mandala[sb].forEach((cell) => { if (cell.sk && !fieldValid(cell.sk, s.value)) delete cell.sk; });
   save(); refresh();
-});
+}
+$('#subgoals').addEventListener('change', onSubChange);
 
 // ---------- 트로피 화면 ----------
 function renderTrophies(ctx) {
@@ -2245,6 +2370,7 @@ function refresh(announce = true) {
   document.querySelectorAll('#unitSeg button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.unit === state.unit)));
   if (!state.birth) { $('#onboard').hidden = false; return; }
   $('#birthInput').value = state.birth;
+  syncActs();
   buildTrophies();
   renderStatOptions();
   const ctx = lastCtx = computeCtx();
@@ -2252,7 +2378,7 @@ function refresh(announce = true) {
   keepYear(ctx.t);
   tick(); updateStats(); renderGameLine(ctx); renderGoals(); renderPauses();
   renderRules(); renderRest(); detectTraps(ctx);
-  renderAbil(ctx); renderAssess(ctx); renderScoreboard(); renderSkillTree(ctx); renderQuests(ctx); renderMandala(ctx); renderTravel(ctx); renderInventory(ctx); syncQuestItem(); renderTrophies(ctx);
+  renderAbil(ctx); renderAssess(ctx); renderScoreboard(); renderSkillTree(ctx); renderSubLevels(ctx); renderQuests(ctx); renderMandala(ctx); renderTravel(ctx); renderInventory(ctx); syncQuestItem(); renderTrophies(ctx);
   draw();
   document.dispatchEvent(new Event('lifegame:refreshed'));
 }
