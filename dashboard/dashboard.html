@@ -95,7 +95,7 @@ const arr = (x) => (Array.isArray(x) ? x.filter(Boolean) : []);
 const obj = (x) => (x && typeof x === 'object' ? x : {});
 const read = (name) => { try { return obj(JSON.parse(localStorage.getItem(`lifegame.${name}.v1`))); } catch (e) { return {}; } };
 const one = (v) => (Math.round(v * 10) / 10).toString();
-const url = (tab) => ({ inv: '../inventory/inventory.html' }[tab] || `../${tab}/${tab}.html`);
+const url = (tab) => ({ inv: '../inventory/inventory.html', today: '../mandala/mandala.html#today', mandala: '../mandala/mandala.html#map' }[tab] || `../${tab}/${tab}.html`);
 
 /* ── 그림 조각 ── */
 const hex = (c) => (/^#[0-9a-f]{6}$/i.test(c) ? c : 'var(--clay)');

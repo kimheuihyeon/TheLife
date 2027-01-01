@@ -11,10 +11,10 @@
 <script>
 // GitHub Pages의 첫 화면: 마지막으로 보던 탭 페이지로 바로 이동
 (function () {
-  var PAGES = { dash: 'dashboard/dashboard.html', life: 'life/life.html', today: 'today/today.html', mandala: 'mandala/mandala.html',
+  var PAGES = { dash: 'dashboard/dashboard.html', life: 'life/life.html', mandala: 'mandala/mandala.html',
     travel: 'travel/travel.html', inv: 'inventory/inventory.html', trophy: 'trophy/trophy.html', wardrobe: 'wardrobe/wardrobe.html', home: 'home/home.html', plan: 'plan/plan.html',
     body: 'body/body.html', wealth: 'wealth/wealth.html',family: 'family/family.html', book: 'book/book.html' };
-  var tab0 = function (t) { t = t === 'week' ? 'today' : t; return PAGES[t] ? t : ''; };   // 주간은 오늘 탭 안에 있음
+  var tab0 = function (t) { t = t === 'week' || t === 'today' ? 'mandala' : t; return PAGES[t] ? t : ''; };   // 오늘·주간은 만다라트 탭 안에 있음
   var tab = 'life';
   try { var st = JSON.parse(localStorage.getItem('lifegame.web.v1') || '{}'); if (tab0(st.tab)) tab = tab0(st.tab); } catch (e) {}
   var q = new URLSearchParams(location.search);

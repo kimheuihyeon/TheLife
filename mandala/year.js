@@ -1,4 +1,4 @@
-// LifeGame 오늘 탭 — 오늘·주간·연간 전환과 연간 화면. 기록은 읽기만 하고 네트워크는 쓰지 않음
+// LifeGame 만다라트 탭 — 만다라트·연간·주간·오늘 전환과 연간 화면. 기록은 읽기만 하고 네트워크는 쓰지 않음
 (() => {
 'use strict';
 const $ = (id) => document.getElementById(id);
@@ -9,16 +9,19 @@ const today = () => { const d = new Date(); return key(d.getFullYear(), d.getMon
 const SUBS = [0, 1, 2, 3, 5, 6, 7, 8], WD = ['일', '월', '화', '수', '목', '금', '토'];
 let year = new Date().getFullYear(), picked = '';
 
-/* ── 전환: 주소 뒤 #week, #year 로도 바로 열 수 있음 ── */
-const viewOf = () => (['week', 'year'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'today');
+/* ── 전환: 주소 뒤 #map, #year, #week, #today 로 바로 열 수 있고, 없으면 마지막에 본 화면 ── */
+const VIEWS = ['map', 'year', 'week', 'today'], VKEY = 'lifegame.mandala.view';
+const last = () => { try { const v = localStorage.getItem(VKEY); return VIEWS.includes(v) ? v : 'map'; } catch (e) { return 'map'; } };
+const viewOf = () => (VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : last());
 function show() {
   const v = viewOf();
+  try { localStorage.setItem(VKEY, v); } catch (e) {}
   document.querySelectorAll('[data-view]').forEach((x) => { x.hidden = !x.dataset.view.split(' ').includes(v); });
   document.querySelectorAll('[data-v]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === v)));
   if (v === 'year') render();
 }
 document.querySelectorAll('[data-v]').forEach((b) => b.addEventListener('click', () => {
-  history.replaceState(null, '', location.pathname + location.search + (b.dataset.v === 'today' ? '' : '#' + b.dataset.v)); show();
+  history.replaceState(null, '', location.pathname + location.search + '#' + b.dataset.v); show();
 }));
 
 /* ── 연간 ── */
@@ -49,7 +52,8 @@ function render() {
     Object.entries(S.subLog).forEach(([k, ids]) => { if (k.startsWith(`${year}-`) && ids.includes(b)) ms[+k.slice(5, 7) - 1]++; });
     const st = S.stats.find((x) => x.id === S.subStat[b]), goal = S.subWeek[b] ?? 3;
     return `<div class="yr-row" style="--c:${esc(st ? st.color : '#D97757')}"><span title="${esc(S.mandala[4][b].t)}">${esc(S.mandala[4][b].t)}</span>${ms.map((n, m) => `<i title="${m + 1}월 ${n}일" style="--a:${n ? Math.round(25 + 75 * Math.min(1, n / Math.max(1, goal * 4.3))) : 0}%">${n || ''}</i>`).join('')}<b>${ms.reduce((a, x) => a + x, 0)}</b></div>`;
-  }).join('') : '<p class="sub"><a href="../mandala/mandala.html">만다라트</a>에 세부 목표를 적으면 여기에 쌓여요.</p>';
+  }).join('') : '<p class="sub"><a href="#map">만다라트</a>에 세부 목표를 적으면 여기에 쌓여요.</p>';
+  window.LifeGameTrack.year(year);
   renderDay(ev);
 }
 function renderDay(ev) {

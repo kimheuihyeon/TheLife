@@ -8,7 +8,7 @@ const DAY = 864e5;
 const $ = (s) => document.querySelector(s) || document.createElement('div');
 // 지금 페이지 (각 페이지의 <body data-page="...">)
 const PAGE = document.body.dataset.page || 'life';
-const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html', today: '../today/today.html', mandala: '../mandala/mandala.html',
+const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html', mandala: '../mandala/mandala.html',
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
   body: '../body/body.html', wealth: '../wealth/wealth.html',
@@ -261,10 +261,36 @@ function migrateToSeven() {
 }
 // 만다라트 실천 칸은 오늘 화면에 자동으로 올라옴. 처음 체크할 때 기록용 퀘스트(act: true)를 하나 만들어 cell.q로 이어 두고,
 // 이름·능력치·분야는 언제나 만다라트 칸을 따라감. 칸을 비우면 목록에서만 빠지고 쌓은 경험치는 남음
+// 실천의 주기: cell.p = 'd'(매일) | 'w'(일주일에 n번) | 'y'(한 해에 n번). 아직 안 정했으면 주 1번으로 봄
+const YEAR_N = [1, 2, 3, 4, 5, 6, 10, 12, 20, 24, 30, 50, 100];
+const periodOf = (cell) => (cell.p === 'd' ? { p: 'd', n: 7, set: true } : cell.p === 'y' ? { p: 'y', n: cell.n || 1, set: true } : { p: 'w', n: cell.n || 1, set: cell.p === 'w' });
+const perValue = (cell) => (cell.p ? cell.p + (cell.p === 'd' ? '' : cell.n || 1) : '');
+function setPeriod(cell, v) {
+  if (!/^(d|w[1-6]|y\d{1,3})$/.test(v)) { delete cell.p; delete cell.n; return; }
+  cell.p = v[0]; if (v === 'd') delete cell.n; else cell.n = Number(v.slice(1));
+}
+function periodOptions(v) {
+  const o = (x, n) => `<option value="${x}"${x === v ? ' selected' : ''}>${n}</option>`;
+  const ys = [...new Set([...YEAR_N, ...(v[0] === 'y' ? [Number(v.slice(1))] : [])])].sort((a, b) => a - b);
+  return o('', '아직 안 정함') + `<optgroup label="오늘">${o('d', '매일')}</optgroup><optgroup label="주간">${[1, 2, 3, 4, 5, 6].map((n) => o('w' + n, `주 ${n}번`)).join('')}</optgroup>`
+    + `<optgroup label="연간">${ys.map((n) => o('y' + n, n === 1 ? '올해 한 번' : n === 12 ? '올해 12번 (달마다)' : n === 4 ? '올해 4번 (분기마다)' : `올해 ${n}번`)).join('')}</optgroup>`;
+}
+// 실천 이름에 적힌 말로 주기를 짐작 (나누기 창에서 미리 골라 두는 용도. 저장해야 정해짐)
+function guessPeriod(t) {
+  let m;
+  if (/매일|날마다|하루|毎日|daily|every ?day/i.test(t)) return 'd';
+  if ((m = t.match(/(?:주|週)\s*(\d)\s*(?:회|번|回)/))) return m[1] >= 7 ? 'd' : m[1] >= 1 ? 'w' + m[1] : '';
+  if (/매주|毎週|weekly/i.test(t)) return 'w1';
+  if (/매달|매월|毎月|monthly/i.test(t)) return 'y12';
+  if (/분기/.test(t)) return 'y4';
+  if (/합격|취득|완주|완독|자격증|회독|올해|연 ?1회|合格|取得/.test(t)) return 'y1';
+  return '';
+}
 function syncActs() {
   const byId = new Map(state.quests.filter((q) => q.act).map((q) => [q.id, q])), linked = new Set();
   for (const b of BLOCKS) for (const c of BLOCKS) {
     const cell = state.mandala[b][c], q = cell.q && byId.get(cell.q);
+    if (cell.p != null || cell.n != null) setPeriod(cell, cell.t.trim() ? perValue(cell) : '');
     if (!q || !cell.t.trim() || linked.has(q.id)) { delete cell.q; continue; }
     linked.add(q.id);
     q.name = cell.t.trim(); q.sub = b; q.stat = state.subStat[b];
@@ -350,7 +376,7 @@ function normalize() {
   if (!['day', 'week', 'month', 'year'].includes(state.unit)) state.unit = 'week';
   if (!state.travel || typeof state.travel !== 'object') state.travel = {};
   for (const k of ['countries', 'regions', 'totals']) if (!state.travel[k] || typeof state.travel[k] !== 'object') state.travel[k] = {};
-  if (state.tab === 'week') state.tab = 'today';   // 주간은 오늘 탭 안으로 들어감
+  if (['today', 'week'].includes(state.tab)) state.tab = 'mandala';   // 오늘·주간은 만다라트 탭 안으로 들어감
   if (!PAGE_URL[state.tab]) state.tab = 'life';
 }
 const hookedBefore = !!state.hookV1;
@@ -1197,11 +1223,19 @@ function actsOf(b, qs) {
   const t = todayStr(), same = new Set(qs.filter((q) => hookOf(q) === b).map((q) => q.name.trim()));
   return BLOCKS.map((c) => ({ b, c, cell: state.mandala[b][c] }))
     .filter(({ cell }) => cell.t.trim() && (!cell.d || cell.d === t) && !same.has(cell.t.trim()))
-    .map((a) => ({ ...a, on: !!a.cell.q && (state.log[t] || []).includes(a.cell.q), fin: a.cell.d === t }));
+    .map((a) => {
+      const on = didAct(a.cell, t), per = periodOf(a.cell), days = weekDays(t), wk = days.filter((k) => didAct(a.cell, k)).length, at = planAt(`a:${a.b}-${a.c}`);
+      return { ...a, on, per, wk, at, fin: a.cell.d === t, met: per.p === 'w' && wk - (on ? 1 : 0) >= per.n };
+    }).sort((x, y) => 'dwy'.indexOf(x.per.p) - 'dwy'.indexOf(y.per.p));
 }
+const didAct = (cell, k) => !!cell.q && (state.log[k] || []).includes(cell.q);
+const weekDays = (k) => { const d = parse(k), dow = (d.getDay() + 6) % 7; return Array.from({ length: 7 }, (_, i) => keyOf(addDays(d, i - dow))); };
+const yearCount = (cell, y) => (cell.q ? Object.entries(state.log).filter(([k, ids]) => k.startsWith(y) && ids.includes(cell.q)).length : 0);
+const planAt = (src) => (window.LifeGameWeek && window.LifeGameWeek.today ? window.LifeGameWeek.today()[src] : undefined);   // 시간표에 오늘 잡혀 있으면 시각
+const perText = (a) => (a.per.p === 'd' ? '매일' : a.per.p === 'w' ? `이번 주 ${a.wk}/${a.per.n}번` : `올해 ${yearCount(a.cell, todayStr().slice(0, 4))}/${a.per.n}번`);
 function actRow(a, days) {
-  const name = a.cell.t.trim(), id = `${a.b}-${a.c}`, did = (k) => !!a.cell.q && (state.log[k] || []).includes(a.cell.q), n = days.filter(did).length;
-  const meta = [a.fin && `끝냄 +${MANDALA_XP} XP`, a.cell.sk && esc(skLabel(a.cell.sk)), n && `이번 주 ${n}번`].filter(Boolean).join(' · ');
+  const name = a.cell.t.trim(), id = `${a.b}-${a.c}`, did = (k) => didAct(a.cell, k);
+  const meta = [a.fin && `끝냄 +${MANDALA_XP} XP`, a.at != null && `<b>오늘 ${a.at || '예정'}</b>`, perText(a), a.cell.sk && esc(skLabel(a.cell.sk))].filter(Boolean).join(' · ');
   return `<li class="goal quest hooked act ${a.on || a.fin ? 'done' : ''}" style="--c:${statColor(state.subStat[a.b])}">
       <button class="qchk" data-act="${id}" aria-pressed="${a.on}" aria-label="${esc(name)} 오늘 했음">${CHECK_SVG}</button>
       <div class="gbody"><div class="gtitle">${esc(name)}</div>${meta ? `<div class="gmeta">${meta}</div>` : ''}</div>
@@ -1216,34 +1250,37 @@ function subSettings(s, acts, qs) {
       ${row('능력치', `<select data-sub="${b}">${STATS.map((x) => `<option value="${x.id}"${x.id === stat ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>`)}
       ${fieldsOf(stat).length ? row('기본 분야', fieldSelect(b, s.name)) : ''}
       ${row('일주일 횟수', weekSelect(b, s.goal, s.name))}
-      ${fieldsOf(stat).length && acts.length ? '<p>실천마다 다른 분야로 쌓기</p>' + acts.map((a) => row(a.cell.t.trim(), `<select data-actsk="${b}-${a.c}">${skillOptions(stat, a.cell.sk || '', `기본 분야 (${base})`)}</select>`)).join('') : ''}
+      ${acts.length ? '<p>실천마다 주기와 분야</p>' + acts.map((a) => row(a.cell.t.trim(), `<span class="two"><select data-actper="${b}-${a.c}" aria-label="주기">${periodOptions(perValue(a.cell))}</select>${fieldsOf(stat).length ? `<select data-actsk="${b}-${a.c}" aria-label="분야">${skillOptions(stat, a.cell.sk || '', `기본 분야 (${base})`)}</select>` : ''}</span>`)).join('') : ''}
       ${qs.filter((q) => fieldsOf(q.stat).length).map((q, i) => (i ? '' : '<p>걸어 둔 퀘스트의 분야</p>') + row(q.name, `<select data-qsk="${q.id}">${skillOptions(q.stat, q.sk || '', '분야 없음')}</select>`)).join('')}
       <p>분야를 바꾸면 지금까지 쌓은 경험치도 새 분야로 함께 옮겨가요.</p>
     </li>`;
 }
 function subRow(s, qs, ctx) {
   const acts = actsOf(s.b, qs), mine = qs.filter((q) => hookOf(q) === s.b), all = actOpen.has(s.b), sk = state.subSkill[s.b];
-  const shown = acts.filter((a, i) => all || i < ACT_SHOW || a.on || a.fin), more = acts.length - shown.length;
+  // 매일 할 것과 오늘 잡힌 것은 모두, 이번 주에 아직 남은 것은 몇 개만. 나머지(이번 주를 채운 것·연간)는 접어 둠
+  let wn = 0;
+  const key = acts.filter((a) => a.per.p === 'd' || a.on || a.fin || a.at != null || (a.per.p === 'w' && !a.met && wn++ < ACT_SHOW)), shown = all ? acts : key, more = acts.length - key.length, at = planAt(`s:${s.b}`);
   const note = s.met ? '이번 주 목표를 채웠어요' : s.must && !s.on ? '<b>오늘 해야 해요</b>' : '';
   const set = PAGE !== 'dash', open = set && subOpen.has(s.b);
   return `<li class="goal ${s.on ? 'done' : ''}" style="--c:${statColor(state.subStat[s.b])}">
       <button class="qchk" data-subday="${s.b}" aria-pressed="${s.on}" aria-label="${esc(s.name)} 오늘 해냄">${CHECK_SVG}</button>
       <div class="gbody"><div class="gtitle">${esc(s.name)}</div>
-        <div class="gmeta">이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${sk ? `${esc(skLabel(sk))} Lv ${ctx.sk.lv[sk] || 1}` : esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div></div>
+        <div class="gmeta">${at != null ? `<b>오늘 ${at || '예정'}</b> · ` : ''}이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${sk ? `${esc(skLabel(sk))} Lv ${ctx.sk.lv[sk] || 1}` : esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div></div>
       <div class="week" aria-hidden="true">${s.days.map((k) => `<i class="${subDid(s.b, k) ? 'on' : ''}"></i>`).join('')}</div>
-      ${set ? `<button type="button" class="lnk" data-subset="${s.b}" aria-expanded="${open}" aria-label="${esc(s.name)} 분야와 횟수 설정">${open ? '닫기' : '분야'}</button>` : ''}
+      ${set ? `<button type="button" class="lnk" data-subset="${s.b}" aria-expanded="${open}" aria-label="${esc(s.name)} 주기와 분야 설정">${open ? '닫기' : '설정'}</button>` : ''}
     </li>` + (open ? subSettings(s, acts, mine) : '') + shown.map((a) => actRow(a, s.days)).join('') + mine.map((q) => questRow(q, s.t, s.days)).join('')
-    + (more > 0 || (all && acts.length > ACT_SHOW) ? `<li class="more"><button type="button" class="lnk" data-more="${s.b}">${all ? '실천 접기' : `실천 ${more}개 더 보기`}</button></li>` : '');
+    + (more > 0 ? `<li class="more"><button type="button" class="lnk" data-more="${s.b}">${all ? '실천 접기' : `주간·연간 실천 ${more}개 더 보기`}</button></li>` : '');
 }
 function renderQuests(ctx) {
   const d = new Date(), t = ctx.t;
-  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 세부 목표마다 정한 횟수만큼 하면 돼요. 만다라트의 실천이 자동으로 올라오고, 실천이나 퀘스트를 체크하면 그 세부 목표도 오늘 한 것으로 쳐요.`;
+  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 세부 목표마다 정한 횟수만큼 하면 돼요. 매일 할 실천과 이번 주에 남은 실천이 자동으로 올라오고, 체크하면 세부 목표와 주간·연간에도 함께 반영돼요.`;
   const qs = state.quests.filter((q) => !q.archivedAt && !q.act), subs = subsToday(), { days } = subInfo(BLOCKS[0]);
   const loose = qs.filter((q) => hookOf(q) == null), off = qs.filter((q) => { const h = hookOf(q); return h != null && !subs.some((s) => s.b === h); });
-  $('#quests').innerHTML = maintRow() + subs.map((s) => subRow(s, qs, ctx)).join('')
+  const left = PAGE === 'dash' ? 0 : unsplit();
+  $('#quests').innerHTML = (left ? `<li class="qhead">주기를 안 정한 실천 ${left}개는 주 1번으로 보고 있어요<button type="button" class="btn small" data-split>나누기</button></li>` : '') + maintRow() + subs.map((s) => subRow(s, qs, ctx)).join('')
     + (loose.length ? `<li class="qhead">${subs.length ? '아직 세부 목표에 걸지 않은 퀘스트' : '퀘스트'}${BLOCKS.some((b) => state.mandala[4][b].t.trim()) ? '<button type="button" class="btn small" data-dist>한꺼번에 분배</button>' : ''}</li>` + loose.map((q) => questRow(q, t, days)).join('') : '')
     + (off.length ? '<li class="qhead">횟수를 정하지 않은 세부 목표의 퀘스트</li>' + off.map((q) => questRow(q, t, days)).join('') : '')
-    + (subs.length || qs.length ? '' : `<li class="empty"><a href="${PAGE_URL.mandala}">만다라트</a>에 세부 목표를 적으면 여기에 올라와요.</li>`);
+    + (subs.length || qs.length ? '' : `<li class="empty"><a href="${PAGE_URL.mandala}#map">만다라트</a>에 세부 목표를 적으면 여기에 올라와요.</li>`);
   const note = $('#note');
   if (document.activeElement !== note) note.value = state.notes[t] || '';
 }
@@ -1261,11 +1298,30 @@ function toggleQuest(id, t = todayStr()) {
   if (arr.length) state.log[t] = arr; else delete state.log[t];
   hookSub(q && hookOf(q), t, i < 0);
 }
-function toggleAct(b, c) {
+function toggleAct(b, c, k = todayStr()) {
   const cell = state.mandala[b][c];
   if (!actQuest(cell)) { cell.q = newId(); state.quests.push({ id: cell.q, name: cell.t.trim(), stat: state.subStat[b], sub: b, xp: 10, created: todayStr(), act: true }); syncActs(); }
-  toggleQuest(cell.q);
+  toggleQuest(cell.q, k);
 }
+// 실천 나누기: 모든 실천의 주기를 한 화면에서 정함
+const unsplit = () => BLOCKS.reduce((n, b) => n + (state.mandala[4][b].t.trim() ? BLOCKS.filter((c) => { const x = state.mandala[b][c]; return x.t.trim() && !x.d && !x.p; }).length : 0), 0);
+function openSplit() {
+  const named = BLOCKS.filter((b) => state.mandala[4][b].t.trim());
+  if (!named.length) { toast('<span>만다라트에 세부 목표를 먼저 적어 주세요</span>'); return; }
+  $('#splitList').innerHTML = named.map((b) => {
+    const acts = BLOCKS.filter((c) => state.mandala[b][c].t.trim() && !state.mandala[b][c].d), name = state.mandala[4][b].t.trim();
+    return `<div class="splitg" style="--c:${statColor(state.subStat[b])}"><label><b>${esc(name)}</b>${weekSelect(b, subInfo(b).goal, name)}</label>`
+      + acts.map((c) => { const x = state.mandala[b][c]; return `<label><span>${esc(x.t.trim())}</span><select data-sp="${b}-${c}">${periodOptions(perValue(x) || guessPeriod(x.t))}</select></label>`; }).join('') + '</div>';
+  }).join('');
+  $('#splitDlg').returnValue = ''; $('#splitDlg').showModal();
+}
+document.addEventListener('click', (e) => { if (e.target.closest('[data-split]')) openSplit(); });
+$('#splitDlg').addEventListener('close', () => {
+  if ($('#splitDlg').returnValue !== 'ok') return;
+  document.querySelectorAll('#splitList [data-sp]').forEach((s) => { const [b, c] = s.dataset.sp.split('-'); setPeriod(state.mandala[b][c], s.value); });
+  document.querySelectorAll('#splitList [data-subweek]').forEach((s) => { const v = Number(s.value); if (v !== subInfo(Number(s.dataset.subweek)).goal) state.subWeek[s.dataset.subweek] = v; });
+  save(); refresh(); toast('<span>오늘·주간·연간으로 나눴어요</span>');
+});
 // 기존 퀘스트 분배: 분야가 같은 세부 목표 → 묶음이 같은 곳 → 능력치가 같은 곳 순서로 골라 두고, 바꿔서 저장할 수 있게 함
 function suggestSub(q) {
   const named = BLOCKS.filter((b) => state.mandala[4][b].t.trim()), cat = (p) => String(p || '').split('/')[0];
@@ -1292,6 +1348,8 @@ $('#distDlg').addEventListener('close', () => {
   if (n) toast(`<span>퀘스트 ${n}개를 세부 목표에 분배했어요</span>`);
 });
 $('#quests').addEventListener('change', (e) => {
+  const pr = e.target.closest('[data-actper]');
+  if (pr) { const [b, c] = pr.dataset.actper.split('-'); setPeriod(state.mandala[b][c], pr.value); save(); refresh(); return; }
   const a = e.target.closest('[data-actsk]'), qk = e.target.closest('[data-qsk]');
   if (a) { const [b, c] = a.dataset.actsk.split('-'), cell = state.mandala[b][c]; if (a.value) cell.sk = a.value; else delete cell.sk; save(); refresh(); return; }
   if (qk) { const q = state.quests.find((x) => x.id === qk.dataset.qsk); if (qk.value) q.sk = qk.value; else delete q.sk; save(); refresh(); return; }
@@ -1364,10 +1422,7 @@ $('#note').addEventListener('change', () => refresh());
 let mmode = 'edit';
 const weekSelect = (b, goal, label) => `<select data-subweek="${b}" aria-label="${esc(label)} 일주일 횟수">${[0, 1, 2, 3, 4, 5, 6, 7].map((n) => `<option value="${n}"${n === goal ? ' selected' : ''}>${n ? (n === 7 ? '매일' : `주 ${n}번`) : '횟수 없음'}</option>`).join('')}</select>`;
 function subWeekHTML(b, label) {
-  const s = subInfo(b), wd = ['월', '화', '수', '목', '금', '토', '일'];
-  return `${weekSelect(b, s.goal, label)}
-    <div class="subweek">${s.days.map((k, i) => `<button type="button" data-subof="${b}" data-day="${k}" aria-pressed="${subDid(b, k)}"${k > s.t ? ' disabled' : ''}${k === s.t ? ' class="now-d"' : ''} aria-label="${esc(label)} ${wd[i]}요일">${wd[i]}</button>`).join('')}
-      <span>${s.goal ? `이번 주 ${s.n}/${s.goal}번${s.met ? ' 채움' : ''}` : `이번 주 ${s.n}번`}</span></div>`;
+  return weekSelect(b, subInfo(b).goal, label);
 }
 function renderMandala(ctx) {
   const m = state.mandala;
@@ -1375,17 +1430,17 @@ function renderMandala(ctx) {
   for (let b = 0; b < 9; b++) {
     html += '<div class="block">';
     for (let c = 0; c < 9; c++) {
-      let cls = 'cell', text, ph = '', stat = null;
+      let cls = 'cell', text, ph = '', stat = null, per = '';
       if (b === 4 && c === 4) { cls += ' core'; text = m[4][4].t; ph = '핵심 목표'; }
       else if (b === 4) { cls += ' sub'; text = m[4][c].t; ph = '세부 목표'; stat = state.subStat[c]; }
       else if (c === 4) { cls += ' mirror'; text = m[4][b].t; ph = '세부 목표'; stat = state.subStat[b]; }
-      else { cls += ' action'; text = m[b][c].t; stat = state.subStat[b]; if (text.trim() && m[b][c].d) cls += ' done'; }
+      else { cls += ' action'; text = m[b][c].t; if (text.trim() && m[b][c].p) per = { d: '매일', w: `주${m[b][c].n}`, y: `연${m[b][c].n}` }[m[b][c].p]; stat = state.subStat[b]; if (text.trim() && m[b][c].d) cls += ' done'; }
       const sub = b === 4 && c !== 4 ? c : b !== 4 && c === 4 ? b : null;
       if (sub != null && mmode === 'check' && subDid(sub, ctx.t)) cls += ' today';
       text = text.trim();
       if (!text) cls += ' blank';
       const style = stat ? ` style="--c:${statColor(stat)}"` : '';
-      html += `<button class="${cls}" data-b="${b}" data-c="${c}"${style} aria-label="${esc(text || ph || '빈 실천 칸')}"><span>${esc(text || ph)}</span></button>`;
+      html += `<button class="${cls}" data-b="${b}" data-c="${c}"${style} aria-label="${esc(text || ph || '빈 실천 칸')}"><span>${esc(text || ph)}</span>${per ? `<small>${per}</small>` : ''}</button>`;
     }
     html += '</div>';
   }
@@ -1393,7 +1448,7 @@ function renderMandala(ctx) {
   $('#mandala').classList.toggle('checkmode', mmode === 'check');
   $('#mprog').textContent = `실천 ${ctx.actDone}/64`;
   $('#mhint').textContent = mmode === 'edit'
-    ? '칸을 눌러 내용을 적어요. 가운데는 핵심 목표, 그 둘레 8칸은 세부 목표, 바깥 블록의 칸은 실천이에요. 적은 실천은 오늘 탭에 자동으로 올라와요.'
+    ? '칸을 눌러 내용을 적어요. 가운데는 핵심 목표, 그 둘레 8칸은 세부 목표, 바깥 블록의 칸은 실천이에요. 실천마다 매일·주간·연간을 정하면 그 화면에 자동으로 올라와요.'
     : `세부 목표를 누르면 오늘 해낸 것으로 체크돼요(+${SUB_XP} XP). 바깥 실천 칸은 다 끝냈을 때 한 번 눌러요(+${MANDALA_XP} XP).`;
   const opts = (sel) => STATS.map((s) => `<option value="${s.id}"${s.id === sel ? ' selected' : ''}>${esc(s.name)}</option>`).join('');
   $('#subgoals').innerHTML = BLOCKS.map((b, i) => {
@@ -1438,6 +1493,8 @@ $('#mandala').addEventListener('click', (e) => {
   editing = { b, c, isAction };
   $('#dlgTitle').textContent = b === 4 && c === 4 ? '핵심 목표' : b === 4 ? '세부 목표' : `실천 (${state.mandala[4][b].t.trim() || '세부 목표'})`;
   $('#dlgText').value = state.mandala[b][c].t;
+  $('#dlgPerWrap').hidden = !isAction;
+  if (isAction) $('#dlgPer').innerHTML = periodOptions(perValue(state.mandala[b][c]) || (state.mandala[b][c].t ? guessPeriod(state.mandala[b][c].t) : 'w1'));
   const skBlock = isAction && fieldsOf(state.subStat[b]).length;
   $('#dlgSkWrap').hidden = !skBlock;
   if (skBlock) {
@@ -1453,14 +1510,11 @@ $('#cellDlg').addEventListener('close', () => {
     const cell = state.mandala[editing.b][editing.c];
     cell.t = $('#dlgText').value.trim();
     if (!cell.t) cell.d = null;
+    if (editing.isAction) setPeriod(cell, $('#dlgPer').value);
     if (!$('#dlgSkWrap').hidden) { if ($('#dlgSk').value) cell.sk = $('#dlgSk').value; else delete cell.sk; }
     save(); refresh();
   }
   editing = null;
-});
-$('#subgoals').addEventListener('click', (e) => {
-  const d = e.target.closest('[data-subof]');
-  if (d) toggleSub(Number(d.dataset.subof), d.dataset.day);
 });
 function onSubChange(e) {
   const w = e.target.closest('[data-subweek]');
@@ -1517,6 +1571,7 @@ function syncFromHash() {
   history.replaceState(null, '', location.pathname + location.search);
   const rows = text.split(/\r?\n/).map((l) => l.split('|').map((x) => x.trim())).filter((r) => r.length >= 2 && r[0] && r[1]);
   if (!rows.length) { toast('<span>단축어에서 받은 리마인더가 없어요. 목록 이름과 필터를 확인해 주세요</span>'); return true; }
+  history.replaceState(null, '', location.pathname + location.search + '#map');   // 받은 내용이 보이게 만다라트 화면으로
   const m = state.mandala;
   const yes = /^(yes|true|1|예|네|はい|是)$/i;
   let added = 0, updated = 0, skipped = 0;
@@ -2045,9 +2100,9 @@ function renderInventory(ctx) {
     <div class="stat"><div class="k">가장 오래 쓴 물건</div><div class="v">${v.oldest ? `${esc(v.oldest.icon || '')} ${esc(v.oldest.name)}` : '—'}</div><div class="s">${v.oldest ? yearsText(v.oldest) : '물건을 추가해 보세요'}</div></div>
     <div class="stat"><div class="k">${v.priced ? '보유 물건 구입가' : '위시리스트'}</div><div class="v">${v.priced ? money(v.value) : `${v.wishN}개`}</div><div class="s">${v.priced ? `위시 ${v.wishN}개${v.wishValue ? ` · ${money(v.wishValue)}` : ''}` : (v.wishValue ? `합계 ${money(v.wishValue)}` : '갖고 싶은 물건')}</div></div>`;
   const mi = maintInfo();
-  $('#maintNote').textContent = !mi.using.length ? "상태가 '사용 중'인 물건이 생기면 2주에 한 번 오늘 탭에 Maintenance가 올라와요."
-    : mi.due ? `사용 중인 물건 ${mi.using.length}개의 Maintenance가 오늘 탭에 올라와 있어요.`
-    : `다음 Maintenance는 ${Number(mi.next.slice(5, 7))}월 ${Number(mi.next.slice(8))}일이에요. 그날 오늘 탭에 올라와요.`;
+  $('#maintNote').textContent = !mi.using.length ? "상태가 '사용 중'인 물건이 생기면 2주에 한 번 만다라트 탭의 오늘에 Maintenance가 올라와요."
+    : mi.due ? `사용 중인 물건 ${mi.using.length}개의 Maintenance가 만다라트 탭의 오늘에 올라와 있어요.`
+    : `다음 Maintenance는 ${Number(mi.next.slice(5, 7))}월 ${Number(mi.next.slice(8))}일이에요. 그날 만다라트 탭의 오늘에 올라와요.`;
   $('#loadout').innerHTML = STATS.map((s) => {
     const eq = state.items.filter((it) => it.equipped && it.status === 'use' && it.stat === s.id);
     return `<div class="lo" style="--c:${s.color}"><div class="k"><i></i>${esc(s.name)}</div>
@@ -2388,6 +2443,17 @@ window.LifeGame = {
   get data() { return state; },
   get ctx() { return lastCtx; },
   get trophies() { return TROPHIES.map((t) => ({ name: t.name, tier: t.tier, at: state.trophies[t.id] || null })); },
+  // 주간·연간 화면(track.js)이 쓰는 것: 실천 목록과 체크
+  track: {
+    BLOCKS, periodOf, didAct, weekDays, yearCount, subDid, hookOf,
+    goal: (b) => state.subWeek[b] ?? SUB_WEEK_DEFAULT,
+    color: (b) => statColor(state.subStat[b]),
+    act(b, c, k) { if (k > todayStr()) return; toggleAct(b, c, k); save(); refresh(); },
+    sub: toggleSub,
+    quest(id, k) { if (k > todayStr()) return; toggleQuest(id, k); save(); refresh(); },
+    finish(b, c) { const x = state.mandala[b][c]; x.d = x.d ? null : todayStr(); save(); refresh(); },
+  },
+  redrawToday() { if (lastCtx) renderQuests(lastCtx); },
   assess: (m) => ({ power: boardScore(state.assess[m], POWER), freedom: boardScore(state.assess[m], FREEDOM) }),
 };
 
@@ -2399,7 +2465,7 @@ if (!$('#onboardBirth').value) $('#onboardBirth').value = DEFAULT_BIRTH;
 $('#birthInput').max = todayStr();
 const synced = syncFromHash();
 // 리마인더 동기화 링크로 들어오면 만다라트 페이지로 이동 (데이터는 이미 저장됨)
-if (synced && PAGE !== 'mandala') { location.replace(PAGE_URL.mandala); return; }
+if (synced && PAGE !== 'mandala') { location.replace(`${PAGE_URL.mandala}#map`); return; }
 setTab(PAGE);
 refresh(synced);
 const backupNotice = LifeGameBackup.takeNotice();

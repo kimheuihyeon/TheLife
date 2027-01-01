@@ -37,11 +37,12 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify(state)); } catc
 const S = () => window.LifeGame.data;
 function sources() {
   const s = S(), subs = SUBS.map((b) => ({ src: 's:' + b, name: String(s.mandala[4][b].t || '').trim(), stat: s.subStat[b], goal: (s.subWeek || {})[b] ?? 3 })).filter((x) => x.name);
-  return { subs, quests: s.quests.filter((q) => !q.archivedAt && !q.act).map((q) => { const h = subs.find((x) => x.src === 's:' + q.sub); return { src: 'q:' + q.id, name: q.name, stat: q.stat, hook: h ? h.name : '', plan: h ? h.goal : 0 }; }) };
+  return { subs, acts: subs.flatMap((x) => SUBS.map((c) => ({ c, cell: s.mandala[+x.src.slice(2)][c] })).filter(({ cell }) => cell.t.trim() && !cell.d).map(({ c, cell }) => ({ src: `a:${x.src.slice(2)}-${c}`, name: cell.t.trim(), stat: x.stat, hook: x.name, plan: cell.p === 'd' ? 7 : cell.p === 'y' ? 1 : cell.n || 1 }))),
+    quests: s.quests.filter((q) => !q.archivedAt && !q.act).map((q) => { const h = subs.find((x) => x.src === 's:' + q.sub); return { src: 'q:' + q.id, name: q.name, stat: q.stat, hook: h ? h.name : '', plan: h ? h.goal : 0 }; }) };
 }
-const findSrc = (src) => { const a = sources(); return [...a.subs, ...a.quests].find((x) => x.src === src); };
+const findSrc = (src) => { const a = sources(); return [...a.subs, ...a.acts, ...a.quests].find((x) => x.src === src); };
 const info = (r) => { const x = r.src && findSrc(r.src), st = S().stats.find((t) => t.id === (x || r).stat); return { name: (x || r).name, stat: (x || r).stat, statName: st ? st.name : '', color: st ? st.color : '#D97757' }; };
-const didIt = (r, k) => { const s = S(); return r.src.startsWith('q:') ? (s.log[k] || []).includes(r.src.slice(2)) : r.src.startsWith('s:') ? ((s.subLog || {})[k] || []).includes(+r.src.slice(2)) : false; };
+const didIt = (r, k) => { const s = S(); if (r.src.startsWith('a:')) { const [b, c] = r.src.slice(2).split('-'), x = s.mandala[b][c]; return !!x.q && (s.log[k] || []).includes(x.q); } return r.src.startsWith('q:') ? (s.log[k] || []).includes(r.src.slice(2)) : r.src.startsWith('s:') ? ((s.subLog || {})[k] || []).includes(+r.src.slice(2)) : false; };
 
 // 첫 일정이 있는 날. 몇 주마다의 기준도 이 날이 있는 주
 // 2월 29일은 해마다 2월의 마지막 날로 봄
@@ -107,7 +108,7 @@ function ruleText(r) {
   return [r.every > 1 ? `${r.every}주마다 ${d}` : d, r.start ? `${r.start}–${overnight(r) ? '다음 날 ' : ''}${r.end}` : '하루 일정', r.until && `${r.until.replace(/-/g, '.')}까지`].filter(Boolean).join(', ');
 }
 function renderList() {
-  const { subs, quests } = sources(), used = new Set();
+  const { subs, acts, quests } = sources(), used = new Set();
   const line = (x, rs) => {
     const st = S().stats.find((t) => t.id === x.stat), n = rs.filter((r) => r.every === 1).reduce((a, r) => a + r.days.length, 0);
     const short = x.goal && rs.length && rs.every((r) => r.every === 1) && n !== x.goal ? `주 ${x.goal}번이 목표인데 ${n}번 잡혀 있어요` : '';
@@ -116,7 +117,7 @@ function renderList() {
     return first + rs.slice(1).map((r) => `<li style="--c:transparent"><i></i><div><p>${esc(ruleText(r))}</p></div><button class="btn ghost small" type="button" data-edit="${esc(r.id)}">고치기</button></li>`).join('');
   };
   const block = (title, xs) => (xs.length ? `<li class="hd">${title}</li>` + xs.map((x) => { const rs = state.routines.filter((r) => r.src === x.src && !r.yearly); rs.forEach((r) => used.add(r.id)); return line(x, rs); }).join('') : '');
-  const a = block('만다라트 세부 목표', subs) + block('퀘스트', quests);
+  const a = block('만다라트 세부 목표', subs) + block('실천', acts.filter((x) => state.routines.some((r) => r.src === x.src && !r.yearly))) + block('퀘스트', quests);
   const rest = state.routines.filter((r) => !r.yearly && !used.has(r.id));
   $('wkList').innerHTML = a + (rest.length ? '<li class="hd">그 밖의 루틴</li>' + rest.map((r) => line({ name: r.name, stat: r.stat }, [r])).join('') : '') || '<li class="hd">아직 항목이 없어요. ‘루틴 추가’를 눌러 시작하세요.</li>';
   const ys = state.routines.filter((r) => r.yearly).map((r) => ({ r, x: info(r), k: nextYearly(r) })).sort((p, q) => (p.k || '9').localeCompare(q.k || '9'));
@@ -128,6 +129,7 @@ function renderList() {
   $('wkPlan').checked = state.plan;
 }
 const changed = () => document.dispatchEvent(new Event('lifegame:week'));
+document.addEventListener('lifegame:week', () => window.LifeGame.redrawToday());
 function render() { renderGrid(); renderList(); $('wkOutNote').textContent = ''; }
 
 /* ── 루틴 편집 ── */
@@ -135,10 +137,10 @@ let edit = null, editDay = '';
 // 주 n번 목표면 요일을 고르게 나눠 제안
 const SPREAD = { 1: [6], 2: [2, 4], 3: [1, 3, 5], 4: [1, 2, 4, 6], 5: [1, 2, 3, 4, 5], 6: [1, 2, 3, 4, 5, 6] };
 function openDlg(r, day = '') {
-  const { subs, quests } = sources(), old = state.routines.some((x) => x.id === r.id);
+  const { subs, acts, quests } = sources(), old = state.routines.some((x) => x.id === r.id);
   edit = r; editDay = day;
   const opt = (x) => `<option value="${esc(x.src)}">${esc(x.name)}</option>`;
-  $('wdSrc').innerHTML = '<option value="">직접 입력</option>' + (subs.length ? `<optgroup label="만다라트 세부 목표">${subs.map(opt).join('')}</optgroup>` : '') + (quests.length ? `<optgroup label="퀘스트">${quests.map(opt).join('')}</optgroup>` : '');
+  $('wdSrc').innerHTML = '<option value="">직접 입력</option>' + (subs.length ? `<optgroup label="만다라트 세부 목표">${subs.map(opt).join('')}</optgroup>` : '') + subs.map((s) => { const xs = acts.filter((x) => x.hook === s.name); return xs.length ? `<optgroup label="${esc(s.name)}의 실천">${xs.map(opt).join('')}</optgroup>` : ''; }).join('') + (quests.length ? `<optgroup label="퀘스트">${quests.map(opt).join('')}</optgroup>` : '');
   $('wdSrc').value = findSrc(r.src) ? r.src : '';
   $('wdStat').innerHTML = S().stats.map((t) => `<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('');
   $('wdStat').value = S().stats.some((t) => t.id === r.stat) ? r.stat : S().stats[0].id;
@@ -185,9 +187,9 @@ $('wkAdd').addEventListener('click', () => openDlg(blank()));
 $('wkAddY').addEventListener('click', () => openDlg({ ...blank(), yearly: true, days: [], start: '', end: '', from: today() }));
 $('wkGrid').addEventListener('click', (e) => { const b = e.target.closest('[data-r]'); if (b) openDlg(state.routines.find((r) => r.id === b.dataset.r), b.dataset.k); });
 ['wkList', 'wkYear'].forEach((id) => $(id).addEventListener('click', (e) => { const n = e.target.closest('[data-new]'), d = e.target.closest('[data-edit]'); if (n) openDlg(blank(n.dataset.new)); else if (d) openDlg(state.routines.find((r) => r.id === d.dataset.edit)); }));
-$('wkPrev').addEventListener('click', () => { week = plus(week, -7); renderGrid(); });
-$('wkNext').addEventListener('click', () => { week = plus(week, 7); renderGrid(); });
-$('wkNow').addEventListener('click', () => { week = monday(today()); renderGrid(); });
+$('wkPrev').addEventListener('click', () => { week = plus(week, -7); renderGrid(); changed(); });
+$('wkNext').addEventListener('click', () => { week = plus(week, 7); renderGrid(); changed(); });
+$('wkNow').addEventListener('click', () => { week = monday(today()); renderGrid(); changed(); });
 $('wkPlan').addEventListener('change', (e) => { state.plan = e.target.checked; save(); renderGrid(); });
 
 /* ── ICS (RFC 5545) ── */
@@ -236,10 +238,14 @@ $('wkExport').addEventListener('click', () => {
 window.addEventListener('storage', (e) => { if (e.key === KEY) state = load(); if (String(e.key).startsWith('lifegame.') && !$('wkDlg').open) render(); });
 document.addEventListener('lifegame:refreshed', render);
 // 연간 화면이 그날의 매년 하는 일과 로드맵 날짜를 읽어 감
-window.LifeGameWeek = { yearEvents: (y) => [
+window.LifeGameWeek = { start: () => week,
+  today: () => Object.fromEntries(state.routines.filter((r) => r.src && occurs(r, today())).map((r) => [r.src, r.start])),
+  plan: (src) => { const r = state.routines.find((x) => x.src === src && !x.yearly); openDlg(r || blank(src)); },
+  yearEvents: (y) => [
   ...state.routines.filter((r) => r.yearly).map((r) => ({ k: onYear(r, y), name: info(r).name, r })).filter((x) => occurs(x.r, x.k)),
   ...planItems().filter((p) => p.at.startsWith(`${y}-`)).map((p) => ({ k: p.at, name: p.name })),
 ].map(({ k, name }) => ({ k, name })) };
 setInterval(() => { if (!$('wkDlg').open) renderGrid(); }, 60000);
 render();
+window.LifeGame.redrawToday();
 })();

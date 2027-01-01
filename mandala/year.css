@@ -1,4 +1,4 @@
-/* 오늘 탭 — 보기 전환과 연간 화면 */
+/* 만다라트 탭 — 보기 전환과 연간 화면 */
 .vseg { display: flex; width: max-content; max-width: 100%; margin-bottom: 28px; }
 .yr-nav { margin-bottom: 8px; }
 #yrPrev, #yrNext { width: 40px; height: 40px; padding: 0; font-size: 18px; }
@@ -32,5 +32,45 @@
 @media (max-width: 760px) { .yr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; } }
 @media (max-width: 520px) { .yr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .yr-row { gap: 2px; } .yr-row i { font-size: 10px; } }
 .v > h2:not(.first) { margin-top: 56px; margin-bottom: 8px; }
-.v[data-view="today"] > h2.first { margin-top: 0; margin-bottom: 8px; }
-.v[data-view="today"] > #traps:not(:empty) + h2.first { margin-top: 32px; }
+.v > h2.first { margin-top: 0; margin-bottom: 8px; }
+.v > #traps:not(:empty) + h2.first { margin-top: 32px; }
+
+/* 주간·연간 트래킹 */
+.tk-h { font-size: 14px; font-weight: 500; color: var(--muted); margin: 28px 0 10px; }
+.wk-top + .tk-h { margin-top: 8px; }
+.tk { border-top: 1px solid var(--line); }
+.tk-r { display: grid; grid-template-columns: minmax(0, 1fr) repeat(7, 32px) 48px; gap: 4px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.tk-r.hd { font-size: 12px; color: var(--muted); text-align: center; border: 0; padding: 0 0 4px; }
+.tk-r .nm { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.4; }
+.tk-r.s .nm { font-weight: 500; font-size: 15px; }
+.tk-r.a .nm { padding-left: 16px; }
+.tk-r .nm small { display: block; color: var(--muted); font-size: 12px; font-weight: 400; }
+.tk-r button.dd { width: 32px; height: 32px; border: 0; background: none; padding: 0; cursor: pointer; display: grid; place-items: center; }
+.tk-r button.dd i { width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--c) 45%, var(--bg)); display: block; }
+.tk-r.a button.dd i { width: 14px; height: 14px; }
+.tk-r button.dd[aria-pressed="true"] i { background: var(--c); border-color: var(--c); }
+.tk-r button.dd:disabled { cursor: default; }
+.tk-r button.dd:disabled i { border-color: var(--line); }
+.tk-r .now { color: var(--clay); }
+.tk-r .ct { text-align: right; font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tk-r .ct.met { color: var(--c); font-weight: 600; }
+.ty { padding: 14px 0; border-bottom: 1px solid var(--line); }
+.ty:first-child { border-top: 1px solid var(--line); }
+.ty-h, .ty-a { display: flex; align-items: center; gap: 12px; }
+.ty-h b { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
+.ty-h span, .ty-a .ct, .ty-s { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ty .pb { height: 4px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 6px 0; }
+.ty .pb i { display: block; height: 100%; background: var(--c); }
+.ty-a { padding: 4px 0 4px 16px; }
+.ty-a > div { flex: 1; min-width: 0; font-size: 14px; overflow-wrap: anywhere; }
+.ty-a .pb { margin: 4px 0 0; }
+.ty-a.fin > div span { text-decoration: line-through; color: var(--muted); }
+.ty-s { margin: 6px 0 0; padding-left: 16px; }
+@media (max-width: 520px) {
+  .tk-r { grid-template-columns: minmax(0, 1fr) repeat(7, 25px) 32px; gap: 1px; }
+  .tk-r button.dd { width: 25px; }
+  .tk-r.a .nm { padding-left: 8px; }
+  .vseg button { padding-left: 14px; padding-right: 14px; }
+}
+.yr-nav + h2.first { font-size: 20px; margin-top: 20px; }
+.yr-nav { margin-bottom: 0; }

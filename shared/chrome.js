@@ -4,7 +4,6 @@
 const TABS = [
   ['dash', '대시보드', '../dashboard/dashboard.html'],
   ['life', '인생', '../life/life.html'],
-  ['today', '오늘', '../today/today.html'],
   ['mandala', '만다라트', '../mandala/mandala.html'],
   ['plan', '로드맵', '../plan/plan.html'],
   ['body', '몸', '../body/body.html'],
@@ -62,6 +61,22 @@ const DIALOGS = `<dialog id="cellDlg">
       <span class="lbl">스킬 분야</span>
       <select id="dlgSk" aria-label="스킬 분야" style="width:100%"></select>
     </div>
+    <div id="dlgPerWrap" hidden>
+      <span class="lbl">언제 챙길까요</span>
+      <select id="dlgPer" aria-label="주기" style="width:100%"></select>
+    </div>
+    <div class="row">
+      <button class="btn ghost" value="cancel">취소</button>
+      <button class="btn" value="ok">저장</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="splitDlg">
+  <form method="dialog">
+    <h3>오늘·주간·연간으로 나누기</h3>
+    <p class="sub" style="margin:0 0 8px;font-size:13px">매일 할 것은 오늘, 일주일에 몇 번 할 것은 주간, 한 해 동안 이룰 것은 연간이에요. 체크는 어디서 해도 세 화면에 함께 반영돼요.</p>
+    <div class="distlist" id="splitList"></div>
     <div class="row">
       <button class="btn ghost" value="cancel">취소</button>
       <button class="btn" value="ok">저장</button>

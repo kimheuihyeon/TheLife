@@ -318,7 +318,7 @@ function renderMonth() {
 function renderStats() {
   const E = Y(year), w = MM.filter((m) => String(E.m[m] || '').trim()).length, ph = Object.keys(E.ph).length;
   const st = (k, v, s) => `<div class="stat"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
-  $('bkStats').innerHTML = st('책 두께', `${pages.length}쪽`, state.size) + st('퀘스트를 한 날', `${num(R.active)}일`, `퀘스트 ${num(R.checks)}번`) + st('매일의 한 줄', `${num(R.notes.length)}개`, '오늘 탭에서 써요') + st('달마다의 글', `${w}/12`, `사진 ${ph}장`);
+  $('bkStats').innerHTML = st('책 두께', `${pages.length}쪽`, state.size) + st('퀘스트를 한 날', `${num(R.active)}일`, `퀘스트 ${num(R.checks)}번`) + st('매일의 한 줄', `${num(R.notes.length)}개`, '만다라트 탭의 오늘에서 써요') + st('달마다의 글', `${w}/12`, `사진 ${ph}장`);
 }
 function fit() {
   const box = $('bkBook'); if (!pages.length || !box.clientWidth) return;
