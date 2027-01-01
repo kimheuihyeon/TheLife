@@ -39,12 +39,13 @@
     <p class="sub">퀘스트와 만다라트 세부 목표에 분야를 정하면, 능력치 안에서 분야마다 레벨이 따로 쌓여요. 능력치 이름을 눌러 펼쳐 보세요.</p>
     <div id="skillTree"></div>
 
-    <h2>오늘의 퀘스트</h2>
+    <h2>오늘의 세부 목표</h2>
     <p class="sub" id="todayLabel"></p>
     <div class="restbar"><button type="button" id="restBtn" class="btn ghost small"></button><span class="sub" id="restNote" hidden></span></div>
     <ul class="goal-list" id="quests"></ul>
     <form class="add" id="questForm">
       <input type="text" id="qName" placeholder="새 퀘스트 (예: 스쿼트 30개)" maxlength="60" required aria-label="퀘스트 이름">
+      <select id="qSub" aria-label="세부 목표"></select>
       <select id="qStat" aria-label="능력치"></select>
       <select id="qSk" aria-label="분야" hidden></select>
       <select id="qItem" aria-label="사용하는 물건" hidden></select>

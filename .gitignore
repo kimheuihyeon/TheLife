@@ -1,3 +1,8 @@
 .DS_Store
 stock
 wealth/stock
+
+lifegame-backup-*.json
+closet*.json
+LifeGame*.pdf
+LifeGame*.ics

@@ -12,7 +12,7 @@ const PAGE_URL = { dash: '../dashboard/dashboard.html', life: '../life/life.html
   travel: '../travel/travel.html', inv: '../inventory/inventory.html', trophy: '../trophy/trophy.html',
   wardrobe: '../wardrobe/wardrobe.html', home: '../home/home.html', plan: '../plan/plan.html',
   body: '../body/body.html', wealth: '../wealth/wealth.html',
-  family: '../family/family.html', book: '../book/book.html' };
+  family: '../family/family.html', book: '../book/book.html', week: '../week/week.html' };
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ---------- 날짜 유틸 ----------
@@ -171,7 +171,6 @@ const defaultQuests = () => {
   const t = todayStr();
   return [
     { id: newId(), name: '30분 걷기', stat: 'vitality', sk: 'h-cardio', xp: 10, created: t },
-    { id: newId(), name: '책 10쪽 읽기', stat: 'competence', xp: 10, created: t },
     { id: newId(), name: '소중한 사람에게 연락하기', stat: 'communication', sk: 'r-friend', xp: 10, created: t },
     { id: newId(), name: '좋아하는 일 30분 하기', stat: 'enjoyment', xp: 10, created: t },
   ];
@@ -310,6 +309,13 @@ function normalize() {
     const ids = Array.isArray(v) ? [...new Set(v)].filter((b) => BLOCKS.includes(b)) : [];
     if (/^\d{4}-\d{2}-\d{2}$/.test(k) && ids.length) state.subLog[k] = ids;
   }
+  // 퀘스트는 만다라트 세부 목표에 걸어서 씀 (q.sub = 세부 목표 번호, 없으면 아직 안 건 것)
+  state.quests.forEach((q) => { if (!BLOCKS.includes(q.sub)) delete q.sub; });
+  if (!state.hookV1) {           // '매일 퀘스트'를 없애면서 한 번만: 기본으로 들어 있던 '책 10쪽 읽기'를 목록에서 뺌 (쌓은 경험치는 남음)
+    const t = todayStr(), used = (q) => Object.values(state.log).some((ids) => ids.includes(q.id));
+    state.quests = state.quests.filter((q) => !(q.name === '책 10쪽 읽기' && !q.archivedAt) || (used(q) && (q.archivedAt = t)));
+    state.hookV1 = t;
+  }
   // Maintenance: last = 마지막으로 끝낸 날, prev = 그 전에 끝낸 날(되돌리기용), done = 이번 차례에 챙긴 물건
   const mt = state.maint && typeof state.maint === 'object' ? state.maint : {}, dayOr = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null);
   state.maint = { last: dayOr(mt.last), prev: dayOr(mt.prev), done: Array.isArray(mt.done) ? mt.done : [] };
@@ -330,8 +336,10 @@ function normalize() {
   for (const k of ['countries', 'regions', 'totals']) if (!state.travel[k] || typeof state.travel[k] !== 'object') state.travel[k] = {};
   if (!PAGE_URL[state.tab]) state.tab = 'life';
 }
+const hookedBefore = !!state.hookV1;
 normalize();
 const save = () => { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) {} };
+if (!hookedBefore && state.birth) save();
 
 // ---------- 게임 계산 ----------
 function levelInfo(xp) {
@@ -400,8 +408,11 @@ function computeCtx() {
     return s;
   };
   let perfect = 0, checks = 0;
+  // 완벽한 하루: 예전에는 매일 퀘스트 전부, 지금은 하루에 세부 목표 3개
+  for (const ids of Object.values(state.subLog)) if (ids.length >= 3) perfect++;
   for (const [k, ids] of Object.entries(state.log)) {
     checks += ids.length;
+    if (k >= state.hookV1 || (state.subLog[k] || []).length >= 3) continue;
     const act = state.quests.filter((q) => activeOn(q, k));
     if (act.length && act.every((q) => ids.includes(q.id))) perfect++;
   }
@@ -520,7 +531,7 @@ function buildTrophies() {
     { id: 'h-s30', group: 'habit', tier: 'silver', name: '한 달 연속', desc: '30일 연속 기록', check: (c) => [c.streak, 30] },
     { id: 'h-s100', group: 'habit', tier: 'gold', name: '백일', desc: '100일 연속 기록', check: (c) => [c.streak, 100] },
     { id: 'h-s365', group: 'habit', tier: 'plat', name: '한 바퀴', desc: '365일 연속 기록', check: (c) => [c.streak, 365] },
-    { id: 'h-p1', group: 'habit', tier: 'bronze', name: '완벽한 하루', desc: '하루 퀘스트 전부 완료', check: (c) => [c.perfect, 1] },
+    { id: 'h-p1', group: 'habit', tier: 'bronze', name: '완벽한 하루', desc: '하루에 세부 목표 3개 해내기', check: (c) => [c.perfect, 1] },
     { id: 'h-p30', group: 'habit', tier: 'gold', name: '완벽한 서른 날', desc: '완벽한 하루 30번', check: (c) => [c.perfect, 30] },
     { id: 'h-c1000', group: 'habit', tier: 'gold', name: '천 번의 체크', desc: '퀘스트 1,000번 완료', check: (c) => [c.checks, 1000] },
     { id: 'm-core', group: 'mandala', tier: 'bronze', name: '북극성', desc: '핵심 목표 작성', check: (c) => [c.core ? 1 : 0, 1] },
@@ -858,7 +869,7 @@ function renderGameLine(ctx) {
   const got = TROPHIES.filter((x) => state.trophies[x.id]).length;
   const { cur } = assessInfo();
   const ps = boardScore(cur, POWER), fs = boardScore(cur, FREEDOM);
-  $('#gameLine').textContent = `오늘 퀘스트 ${done}/${active.length}개 완료,${(() => { const s = subsToday(); return s.length ? ` 이번 주 세부 목표 ${s.filter((x) => x.met).length}/${s.length}개 채움,` : ''; })()} 트로피 ${got}/${TROPHIES.length}개.`
+  $('#gameLine').textContent = `오늘 해낸 세부 목표 ${(state.subLog[t] || []).length}개, 퀘스트 ${done}개,${(() => { const s = subsToday(); return s.length ? ` 이번 주 세부 목표 ${s.filter((x) => x.met).length}/${s.length}개 채움,` : ''; })()} 트로피 ${got}/${TROPHIES.length}개.`
     + (ps != null || fs != null ? ` Power ${ps != null ? ps.toFixed(1) : '—'} · Freedom ${fs != null ? fs.toFixed(1) : '—'}` : '');
 }
 
@@ -1040,8 +1051,20 @@ function renderStatOptions() {
   const sel = $('#qStat'), v = sel.value;
   sel.innerHTML = STATS.map((s) => `<option value="${s.id}">${esc(s.name)}</option>`).join('');
   if (STATS.some((s) => s.id === v)) sel.value = v;
+  const hs = $('#qSub'), hv = hs.value;
+  hs.innerHTML = hookOptions(null, '세부 목표 없이');
+  hs.hidden = hs.options && hs.options.length < 2;
+  if ([...(hs.options || [])].some((o) => o.value === hv)) hs.value = hv;
+  syncHook();
+}
+// 세부 목표를 고르면 능력치는 그 세부 목표를 따라감
+function syncHook() {
+  const v = $('#qSub').value || '';
+  $('#qStat').hidden = v !== '';
+  if (v !== '') $('#qStat').value = state.subStat[v];
   syncQuestSk();
 }
+$('#qSub').addEventListener('change', syncHook);
 // ---------- Maintenance: 사용 중인 물건을 2주에 한 번 돌보기 ----------
 const MAINT_DAYS = 14;
 function maintInfo() {
@@ -1094,46 +1117,62 @@ function toggleSub(b, k = todayStr()) {
   if (ids.length) state.subLog[k] = ids; else delete state.subLog[k];
   save(); refresh();
 }
-function subRows() {
-  const subs = subsToday();
-  if (!subs.length) return '';
-  return `<li class="qhead">만다라트 세부 목표</li>` + subs.map((s) => {
-    const acts = BLOCKS.map((c) => state.mandala[s.b][c]).filter((x) => x.t.trim() && !x.d).slice(0, 3).map((x) => x.t.trim());
-    const note = s.met ? '이번 주 목표를 채웠어요' : s.must && !s.on ? '<b>오늘 해야 해요</b>' : '';
-    return `<li class="goal ${s.on ? 'done' : ''}" style="--c:${statColor(state.subStat[s.b])}">
-      <button class="qchk" data-subday="${s.b}" aria-pressed="${s.on}" aria-label="${esc(s.name)} 오늘 해냄">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>
-      </button>
+const CHECK_SVG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>';
+// 퀘스트가 걸린 세부 목표. 이름을 지운 세부 목표에 걸려 있으면 없는 것으로 봄
+const hookOf = (q) => (q.sub != null && state.mandala[4][q.sub].t.trim() ? q.sub : null);
+const hookOptions = (sel, none) => `<option value="">${none}</option>` + BLOCKS.filter((b) => state.mandala[4][b].t.trim()).map((b) => `<option value="${b}"${b === sel ? ' selected' : ''}>${esc(state.mandala[4][b].t.trim())}</option>`).join('');
+function questRow(q, t, days) {
+  const did = (k) => (state.log[k] || []).includes(q.id), on = did(t), h = hookOf(q), n = days.filter(did).length;
+  const it = q.item && state.items.find((x) => x.id === q.item);
+  const canHook = BLOCKS.some((b) => state.mandala[4][b].t.trim());
+  return `<li class="goal quest ${h != null ? 'hooked' : ''} ${on ? 'done' : ''}" style="--c:${statColor(q.stat)}">
+      <button class="qchk" data-q="${q.id}" aria-pressed="${on}" aria-label="${esc(q.name)} 완료">${CHECK_SVG}</button>
+      <div class="gbody"><div class="gtitle">${esc(q.name)}</div>
+        <div class="gmeta">${[esc(statName(q.stat)), q.sk && esc(skLabel(q.sk)), it && `${esc(it.icon || '')} ${esc(it.name)}`, `+${q.xp} XP`, n && `이번 주 ${n}번`].filter(Boolean).join(' · ')}</div>
+        ${canHook ? `<select class="qhook" data-hook="${q.id}" aria-label="${esc(q.name)}의 세부 목표">${hookOptions(h, h == null ? '세부 목표에 걸기' : '세부 목표에서 빼기')}</select>` : ''}</div>
+      <div class="week" aria-hidden="true">${days.map((k) => `<i class="${did(k) ? 'on' : ''}"></i>`).join('')}</div>
+      <button class="del" data-del="${q.id}" aria-label="${esc(q.name)} 삭제">×</button>
+    </li>`;
+}
+function subRow(s, qs) {
+  const acts = BLOCKS.map((c) => state.mandala[s.b][c]).filter((x) => x.t.trim() && !x.d).slice(0, 3).map((x) => x.t.trim());
+  const note = s.met ? '이번 주 목표를 채웠어요' : s.must && !s.on ? '<b>오늘 해야 해요</b>' : '';
+  return `<li class="goal ${s.on ? 'done' : ''}" style="--c:${statColor(state.subStat[s.b])}">
+      <button class="qchk" data-subday="${s.b}" aria-pressed="${s.on}" aria-label="${esc(s.name)} 오늘 해냄">${CHECK_SVG}</button>
       <div class="gbody"><div class="gtitle">${esc(s.name)}</div>
         <div class="gmeta">이번 주 ${s.n}/${s.goal}번${note ? ` · ${note}` : ''} · ${esc(statName(state.subStat[s.b]))} +${SUB_XP} XP</div>
         ${acts.length ? `<div class="gmeta">${esc(acts.join(', '))}</div>` : ''}</div>
       <div class="week" aria-hidden="true">${s.days.map((k) => `<i class="${subDid(s.b, k) ? 'on' : ''}"></i>`).join('')}</div>
-    </li>`;
-  }).join('') + '<li class="qhead">매일 퀘스트</li>';
+    </li>` + qs.filter((q) => hookOf(q) === s.b).map((q) => questRow(q, s.t, s.days)).join('');
 }
 function renderQuests(ctx) {
   const d = new Date(), t = ctx.t;
-  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 체크할 때마다 능력치에 경험치가 쌓여요.`;
-  const done = state.log[t] || [];
-  const qs = state.quests.filter((q) => !q.archivedAt);
-  const days7 = Array.from({ length: 7 }, (_, i) => keyOf(addDays(sod(d), i - 6)));
-  $('#quests').innerHTML = maintRow() + subRows() + (qs.length ? qs.map((q) => {
-    const on = done.includes(q.id);
-    const streak = ctx.streakOf((k) => (state.log[k] || []).includes(q.id));
-    const week = days7.map((k) => `<i class="${(state.log[k] || []).includes(q.id) ? 'on' : ''}"></i>`).join('');
-    return `<li class="goal ${on ? 'done' : ''}" style="--c:${statColor(q.stat)}">
-      <button class="qchk" data-q="${q.id}" aria-pressed="${on}" aria-label="${esc(q.name)} 완료">
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5l3.2 3L13 4.5"/></svg>
-      </button>
-      <div class="gbody"><div class="gtitle">${esc(q.name)}</div>
-        <div class="gmeta">${esc(statName(q.stat))}${q.sk ? ` · ${esc(skLabel(q.sk))}` : ''}${(() => { const it = q.item && state.items.find((x) => x.id === q.item); return it ? ` · ${esc(it.icon || '')} ${esc(it.name)}` : ''; })()} +${q.xp} XP${streak ? ` · ${streak}일 연속` : ''}</div></div>
-      <div class="week" aria-hidden="true">${week}</div>
-      <button class="del" data-del="${q.id}" aria-label="${esc(q.name)} 삭제">×</button>
-    </li>`;
-  }).join('') : '<li class="empty">아래에서 매일 하고 싶은 일을 퀘스트로 추가해 보세요.</li>');
+  $('#todayLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 ${WD[d.getDay()]}요일. 세부 목표마다 정한 횟수만큼 하면 돼요. 걸어 둔 퀘스트를 체크하면 그 세부 목표도 오늘 한 것으로 쳐요.`;
+  const qs = state.quests.filter((q) => !q.archivedAt), subs = subsToday(), { days } = subInfo(BLOCKS[0]);
+  const loose = qs.filter((q) => hookOf(q) == null), off = qs.filter((q) => { const h = hookOf(q); return h != null && !subs.some((s) => s.b === h); });
+  $('#quests').innerHTML = maintRow() + subs.map((s) => subRow(s, qs)).join('')
+    + (loose.length ? `<li class="qhead">${subs.length ? '아직 세부 목표에 걸지 않은 퀘스트' : '퀘스트'}</li>` + loose.map((q) => questRow(q, t, days)).join('') : '')
+    + (off.length ? '<li class="qhead">횟수를 정하지 않은 세부 목표의 퀘스트</li>' + off.map((q) => questRow(q, t, days)).join('') : '')
+    + (subs.length || qs.length ? '' : `<li class="empty"><a href="${PAGE_URL.mandala}">만다라트</a>에 세부 목표를 적으면 여기에 올라와요.</li>`);
   const note = $('#note');
   if (document.activeElement !== note) note.value = state.notes[t] || '';
 }
+// 걸린 퀘스트를 체크하면 세부 목표도 그날 한 것으로. 풀 때는 같은 세부 목표의 다른 퀘스트가 남아 있으면 그대로 둠
+function hookSub(b, k, on) {
+  if (b == null) return;
+  const rest = (state.subLog[k] || []).filter((x) => x !== b);
+  const still = on || (state.log[k] || []).some((id) => { const q = state.quests.find((x) => x.id === id); return q && !q.archivedAt && hookOf(q) === b; });
+  if (still) rest.push(b);
+  if (rest.length) state.subLog[k] = rest; else delete state.subLog[k];
+}
+$('#quests').addEventListener('change', (e) => {
+  const h = e.target.closest('[data-hook]'), q = h && state.quests.find((x) => x.id === h.dataset.hook);
+  if (!q) return;
+  const t = todayStr(), on = (state.log[t] || []).includes(q.id), old = hookOf(q);
+  if (h.value === '') delete q.sub; else q.sub = Number(h.value);
+  if (on) { hookSub(old, t, false); hookSub(hookOf(q), t, true); }
+  save(); refresh();
+});
 $('#quests').addEventListener('click', (e) => {
   const mb = e.target.closest('[data-maint]');
   if (mb) return toggleMaint(mb.dataset.maint);
@@ -1144,18 +1183,21 @@ $('#quests').addEventListener('click', (e) => {
   const t = todayStr();
   if (chk) {
     const arr = state.log[t] || [];
-    const i = arr.indexOf(chk.dataset.q);
+    const i = arr.indexOf(chk.dataset.q), q = state.quests.find((x) => x.id === chk.dataset.q);
     if (i >= 0) arr.splice(i, 1); else arr.push(chk.dataset.q);
     if (arr.length) state.log[t] = arr; else delete state.log[t];
+    hookSub(q && hookOf(q), t, i < 0);
     save(); refresh();
   } else if (del) {
     const q = state.quests.find((q) => q.id === del.dataset.del);
     if (!q || !confirm(`"${q.name}" 퀘스트를 목록에서 뺄까요? 지금까지 쌓은 경험치는 남아요.`)) return;
     q.archivedAt = t;
+    const was = (state.log[t] || []).includes(q.id);
     if (state.log[t]) {
       state.log[t] = state.log[t].filter((x) => x !== q.id);
       if (!state.log[t].length) delete state.log[t];
     }
+    if (was) hookSub(hookOf(q), t, false);
     if (!Object.values(state.log).some((ids) => ids.includes(q.id))) state.quests = state.quests.filter((x) => x !== q);
     save(); refresh();
   }
@@ -1164,8 +1206,10 @@ $('#questForm').addEventListener('submit', (e) => {
   e.preventDefault();
   const name = $('#qName').value.trim();
   if (!name) return;
-  const q = { id: newId(), name, stat: $('#qStat').value, xp: Number($('#qXp').value), created: todayStr() };
+  const h = $('#qSub').value === '' ? null : Number($('#qSub').value);
+  const q = { id: newId(), name, stat: h == null ? $('#qStat').value : state.subStat[h], xp: Number($('#qXp').value), created: todayStr() };
   if (fieldValid($('#qSk').value, q.stat)) q.sk = $('#qSk').value;
+  if (h != null) { q.sub = h; if (!q.sk && fieldValid(state.subSkill[h], q.stat)) q.sk = state.subSkill[h]; }
   if ($('#qItem').value) q.item = $('#qItem').value;
   state.quests.push(q);
   $('#qName').value = '';
@@ -1222,6 +1266,7 @@ function renderMandala(ctx) {
       ${fieldsOf(state.subStat[b]).length ? `<select data-subsk="${b}" aria-label="${esc(label)} 분야">${skillOptions(state.subStat[b], state.subSkill[b] || '', '분야 없음')}</select>` : ''}
       ${name ? subWeekHTML(b, label) : ''}
       <span class="prog">실천 ${n}/8</span>
+      ${(() => { const qs = state.quests.filter((q) => !q.archivedAt && hookOf(q) === b); return qs.length ? `<span class="subq">퀘스트: ${esc(qs.map((q) => q.name).join(', '))}</span>` : ''; })()}
       <div class="bar"><i style="width:${n / 8 * 100}%"></i></div>
     </li>`;
   }).join('');
@@ -1280,14 +1325,14 @@ $('#toQuest').addEventListener('click', () => {
   const name = $('#dlgText').value.trim();
   if (!name) { $('#dlgText').focus(); return; }
   state.mandala[editing.b][editing.c].t = name;
-  const nq = { id: newId(), name, stat: state.subStat[editing.b], xp: 10, created: todayStr() };
+  const nq = { id: newId(), name, stat: state.subStat[editing.b], xp: 10, created: todayStr(), sub: editing.b };
   const skp = (!$('#dlgSkWrap').hidden && $('#dlgSk').value) || state.subSkill[editing.b];
   if (fieldValid(skp, nq.stat)) nq.sk = skp;
   state.quests.push(nq);
   save();
   $('#cellDlg').close('cancel');
   refresh();
-  toast(`<span>"${esc(name)}"을(를) 오늘의 퀘스트에 추가했어요</span>`);
+  toast(`<span>"${esc(name)}"을(를) 이 세부 목표의 퀘스트로 추가했어요</span>`);
 });
 $('#subgoals').addEventListener('click', (e) => {
   const d = e.target.closest('[data-subof]');
@@ -1875,9 +1920,9 @@ function renderInventory(ctx) {
     <div class="stat"><div class="k">가장 오래 쓴 물건</div><div class="v">${v.oldest ? `${esc(v.oldest.icon || '')} ${esc(v.oldest.name)}` : '—'}</div><div class="s">${v.oldest ? yearsText(v.oldest) : '물건을 추가해 보세요'}</div></div>
     <div class="stat"><div class="k">${v.priced ? '보유 물건 구입가' : '위시리스트'}</div><div class="v">${v.priced ? money(v.value) : `${v.wishN}개`}</div><div class="s">${v.priced ? `위시 ${v.wishN}개${v.wishValue ? ` · ${money(v.wishValue)}` : ''}` : (v.wishValue ? `합계 ${money(v.wishValue)}` : '갖고 싶은 물건')}</div></div>`;
   const mi = maintInfo();
-  $('#maintNote').textContent = !mi.using.length ? "상태가 '사용 중'인 물건이 생기면 2주에 한 번 오늘의 퀘스트에 Maintenance가 올라와요."
-    : mi.due ? `사용 중인 물건 ${mi.using.length}개의 Maintenance가 오늘의 퀘스트에 올라와 있어요.`
-    : `다음 Maintenance는 ${Number(mi.next.slice(5, 7))}월 ${Number(mi.next.slice(8))}일이에요. 그날 오늘의 퀘스트에 올라와요.`;
+  $('#maintNote').textContent = !mi.using.length ? "상태가 '사용 중'인 물건이 생기면 2주에 한 번 오늘 탭에 Maintenance가 올라와요."
+    : mi.due ? `사용 중인 물건 ${mi.using.length}개의 Maintenance가 오늘 탭에 올라와 있어요.`
+    : `다음 Maintenance는 ${Number(mi.next.slice(5, 7))}월 ${Number(mi.next.slice(8))}일이에요. 그날 오늘 탭에 올라와요.`;
   $('#loadout').innerHTML = STATS.map((s) => {
     const eq = state.items.filter((it) => it.equipped && it.status === 'use' && it.stat === s.id);
     return `<div class="lo" style="--c:${s.color}"><div class="k"><i></i>${esc(s.name)}</div>

@@ -458,3 +458,10 @@ dialog .row.left { justify-content: flex-start; margin-top: 6px; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast svg { width: 26px; height: 26px; flex: none; }
+
+/* 세부 목표에 건 퀘스트 */
+.goal.hooked { padding-left: 36px; }
+.qhook { border: 0; background: none; padding: 4px 0; margin-top: 2px; font-size: 13px; color: var(--muted); max-width: 100%; cursor: pointer; text-overflow: ellipsis; }
+body[data-page="dash"] .qhook { display: none; }
+.subgoal .subq { flex-basis: 100%; font-size: 13px; color: var(--muted); }
+.goal-list .empty a { color: var(--clay); }
